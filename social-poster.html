@@ -323,6 +323,43 @@
         }
         .ocr-dropzone.is-ready { border-style: solid; border-color: rgba(var(--primary-rgb), 0.36); }
         .ocr-dropzone.is-busy { cursor: progress; opacity: 0.78; }
+        /* 当前粘贴落点：识图框在「粘贴目标」状态时给实心描边 + 右上角小标签，
+           让用户一眼看出这会儿 Ctrl+V 会贴到哪，不用靠猜焦点 */
+        .ocr-dropzone.is-paste-target { border-style: solid; border-color: rgba(var(--primary-rgb), 0.5); }
+        .ocr-paste-tag {
+            position: absolute;
+            top: -9px;
+            right: 12px;
+            padding: 1px 9px;
+            border-radius: 999px;
+            background: var(--primary-color);
+            color: #fff;
+            font-size: 11px;
+            line-height: 16px;
+            letter-spacing: 0.2px;
+            opacity: 0;
+            transform: translateY(2px);
+            transition: 0.2s;
+            pointer-events: none;
+        }
+        .ocr-dropzone.is-paste-target .ocr-paste-tag { opacity: 1; transform: none; }
+        .ocr-pick-btn {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(var(--primary-rgb), 0.35);
+            background: #fff;
+            color: var(--primary-color);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .ocr-pick-btn:hover { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+        .ocr-pick-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .ocr-icon {
             flex: 0 0 auto;
             width: 42px;
@@ -1213,13 +1250,15 @@
                     <!-- 课程信息截图识图：可先攒多张图，再点「开始识别」一次性读取 -->
                     <div class="ocr-import">
                         <div class="form-section-title ocr-import-title"><i class="fas fa-camera" style="color:var(--primary-color);"></i> 从图片识别课程信息</div>
-                        <div class="ocr-dropzone" id="ocrDropzone" tabindex="0" role="button" aria-label="上传、粘贴或拖拽课程信息截图，可添加多张后统一识别">
+                        <div class="ocr-dropzone" id="ocrDropzone" tabindex="0" role="group" aria-label="粘贴或拖拽课程信息截图，也可以点「选择文件」上传，可添加多张后统一识别">
                             <input class="poster-image-input" type="file" id="ocrFileInput" accept="image/png,image/jpeg,image/webp" multiple>
+                            <span class="ocr-paste-tag" aria-hidden="true">Ctrl+V 贴这里</span>
                             <div class="ocr-icon"><i class="fas fa-images"></i></div>
                             <div class="ocr-copy">
-                                <strong>上传 / 粘贴 / 拖拽课程信息截图（可多张）</strong>
-                                <span>课程信息分散在几张图里也没关系：连续添加，最后点下方「开始识别」一起读取。Ctrl+V（Mac 用 ⌘V）粘贴；点过下方素材框后，先点一下本框再粘贴。</span>
+                                <strong>粘贴 / 拖拽课程信息截图（可多张）</strong>
+                                <span>Ctrl+V（Mac 用 ⌘V）直接贴到这里，不用先点；切到下方素材框后，点一下本框就能切回（不会弹选择文件窗口）。可分批添加多张，最后点「开始识别」一起读取。</span>
                             </div>
+                            <button type="button" class="ocr-pick-btn" id="ocrPickButton"><i class="fas fa-folder-open"></i> 选择文件</button>
                         </div>
                         <div class="ocr-queue" id="ocrQueue" hidden>
                             <div class="ocr-thumbs" id="ocrThumbs"></div>
@@ -1537,7 +1576,7 @@
             const form = document.getElementById('posterForm');
             const ocrDropzone = document.getElementById('ocrDropzone');
             const ocrFileInput = document.getElementById('ocrFileInput');
-            const ocrImport = document.querySelector('.ocr-import');
+            const ocrPickButton = document.getElementById('ocrPickButton');
             const ocrQueue = document.getElementById('ocrQueue');
             const ocrThumbs = document.getElementById('ocrThumbs');
             const ocrStartButton = document.getElementById('ocrStartButton');
@@ -1591,6 +1630,11 @@
             let ocrRecognized = false;   // 识别成功后按钮变成「重新识别」
             let ocrBusy = false;
             let ocrRequestSeq = 0;       // 图片变动 / 清空时递增，丢弃在途的旧结果
+            // 粘贴落点：'ocr' = 课程信息识图队列，'material' = 下方素材粘贴框。
+            // 以前靠 document.activeElement 判断，焦点掉到页面空白 / 预览区（强刷、点过别处）时
+            // 截图就被误贴进素材图，必须先点一下识图框才行。现在改成「点哪个区域就记住哪个」，
+            // 默认落点是识图，识别完自动交给素材框；点识图框也不会再弹文件选择窗口。
+            let pasteZone = 'ocr';
             // 粘贴框数量 = 成品图数量。一个粘贴框对应一张成品图，框内可放 1–3 张图。
             let boxCount = 1;
             // 每张图片的唯一编号，删图时按编号定位，避免索引错乱
@@ -2412,7 +2456,20 @@
                 ocrBusy = busy;
                 ocrDropzone.classList.toggle('is-busy', busy);
                 ocrFileInput.disabled = busy;
+                ocrPickButton.disabled = busy;
                 renderOcrQueue();
+            }
+
+            // 粘贴落点的可视化：识图框被选中时显示「Ctrl+V 贴这里」，用户不用猜焦点在哪
+            function updatePasteZoneUI() {
+                ocrDropzone.classList.toggle('is-paste-target', pasteZone === 'ocr');
+            }
+
+            function setPasteZone(zone) {
+                if (zone !== 'ocr' && zone !== 'material') return;
+                if (pasteZone === zone) return;
+                pasteZone = zone;
+                updatePasteZoneUI();
             }
 
             function renderOcrQueue() {
@@ -2467,6 +2524,8 @@
 
             // 只把图片放进待识别队列，不再自动触发 AI；用户点「开始识别」才发请求
             async function handleOcrFiles(fileList) {
+                // 图片进了识图队列，后续粘贴默认继续贴截图（连贴多张不用反复点）
+                setPasteZone('ocr');
                 if (ocrBusy) {
                     setOcrStatus('正在识别，等这一批完成再添加图片。', 'loading');
                     return;
@@ -2550,6 +2609,9 @@
                     queueSave();
                     ocrRecognized = true;
                     renderOcrQueue();
+                    // 识图任务这一段结束了，接下来大概率是贴成品素材图；
+                    // 要再贴课程截图，点一下识图框即可切回来（不会弹选择文件窗口）
+                    setPasteZone('material');
                     if (filled.length) {
                         setOcrStatus(`识别完成（${count} 张图），已填入 ${filled.length} 项：${filled.join('、')}。已填写的字段保持原样；要替换请先清空对应字段，再点「重新识别」。`, 'success');
                     } else {
@@ -4053,14 +4115,18 @@
                 queueSave();
             });
 
-            // 课程信息识图框：点击 / 键盘 / 文件选择 / 拖拽统一入口；识别按钮与图片队列在框外
-            ocrDropzone.addEventListener('click', () => {
+            // 课程信息识图框：点框 = 把粘贴落点切到这里（不再弹文件选择框）；选文件只走「选择文件」按钮。
+            // 之前点框就直接开文件窗口，用户为了粘一张图得先关掉那个窗口，是反馈里最烦的一步。
+            ocrDropzone.addEventListener('click', event => {
+                setPasteZone('ocr');
                 ocrDropzone.focus({ preventScroll: true });
+                if (!event.target.closest('#ocrPickButton')) return;
                 if (!ocrBusy) ocrFileInput.click();
             });
             ocrDropzone.addEventListener('keydown', event => {
                 if (event.key !== 'Enter' && event.key !== ' ') return;
                 event.preventDefault();
+                setPasteZone('ocr');
                 if (!ocrBusy) ocrFileInput.click();
             });
             ocrFileInput.addEventListener('change', () => {
@@ -4131,7 +4197,10 @@
                 if (dragBox) dragBox.classList.remove('is-dragover');
                 dragBox = null;
                 const files = event.dataTransfer ? Array.from(event.dataTransfer.files || []) : [];
-                if (files.length) handleImages(files, Number(box.dataset.box));
+                if (files.length) {
+                    setPasteZone('material');
+                    handleImages(files, Number(box.dataset.box));
+                }
             });
 
             pasteBoxList.addEventListener('click', event => {
@@ -4178,7 +4247,16 @@
                 });
             });
 
-            // 粘贴截图：默认落到当前激活的素材粘贴框；焦点在「课程信息识图」框时改为识别文字
+            // 粘贴落点跟着「点过的区域」走：点识图区（含标题、缩略图、识别按钮）→ 贴截图，
+            // 点素材粘贴框 → 贴素材图。capture 阶段处理，保证文件选择窗口弹出前落点已经切好。
+            document.addEventListener('pointerdown', event => {
+                const target = event.target;
+                if (!target || typeof target.closest !== 'function') return;
+                if (target.closest('.ocr-import')) setPasteZone('ocr');
+                else if (target.closest('.paste-box')) setPasteZone('material');
+            }, true);
+
+            // 粘贴截图：落到 pasteZone 指向的区域（默认识图队列，识别完成后自动变素材框）
             document.addEventListener('paste', event => {
                 const target = event.target;
                 const tag = target && target.tagName;
@@ -4188,8 +4266,8 @@
                     || tag === 'TEXTAREA'
                     || (tag === 'INPUT' && !['file', 'checkbox', 'radio', 'button', 'submit', 'reset'].includes(String(target.type || 'text')))
                 );
-                if (typing) return;
-                const items = event.clipboardData ? Array.from(event.clipboardData.items || []) : [];
+                const clipboard = event.clipboardData;
+                const items = clipboard ? Array.from(clipboard.items || []) : [];
                 const files = [];
                 items.forEach((item, index) => {
                     if (item.kind !== 'file' || !String(item.type).startsWith('image/')) return;
@@ -4199,11 +4277,13 @@
                     files.push(new File([blob], `粘贴的图片-${Date.now()}-${index + 1}.${ext}`, { type: blob.type }));
                 });
                 if (!files.length) return;
-                // 页面刚打开时焦点默认在识图框上；点过「开始识别」「清空图片」或缩略图后，
-                // 焦点仍在识图区域内，粘贴依旧进待识别队列；点过下方素材框才回到素材图逻辑。
-                const ocrActive = ocrImport.contains(document.activeElement);
-                if (ocrActive) {
-                    event.preventDefault();
+                // 在文本框里粘贴纯文字照旧走浏览器默认行为；只带了图片（没有文字）才接管，
+                // 否则点了输入框再粘截图会毫无反应
+                const types = clipboard ? Array.from(clipboard.types || []) : [];
+                const hasText = types.includes('text/plain') || types.includes('text/html');
+                if (typing && hasText) return;
+                event.preventDefault();
+                if (pasteZone === 'ocr') {
                     handleOcrFiles(files);
                     return;
                 }
@@ -4288,9 +4368,10 @@
             updateWatermarkUI();
             render();
             renderOcrQueue();
-            // 打开页面就把焦点放在识图框：不用先点，直接 Ctrl+V 也能把截图加进待识别队列。
-            // 用户一旦点到下方素材框 / 任意输入框，焦点移走，粘贴又变回原来的素材图逻辑。
+            // 打开页面就把粘贴落点设在识图框：不用先点，直接 Ctrl+V 就能把截图加进待识别队列。
+            // 之后点哪个区域就记住哪个（点素材框 → 素材图；点识图区 → 回到截图队列）。
             ocrDropzone.focus({ preventScroll: true });
+            updatePasteZoneUI();
             // 浏览器刷新时会自行回填表单值（form restore），下一帧再清一次文字字段，
             // 保证强刷后左边编辑框不会残留上次的内容；显示开关等设置不受影响。
             form.querySelectorAll('input, textarea').forEach(control => {

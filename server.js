@@ -1514,19 +1514,41 @@ const OCR_PROMPT = `请读取下面这些图片里的文字（可能是同一份
 
 【硬性规则】
 1. 只能填写图片中确实看得见的信息；所有图片里都没有、看不清、不确定的字段一律留空字符串 ""，严禁根据常识推测、补全或编造。
-2. 值里不要带标签文字（如「学校：」「课程代码」「Course:」）、引号、换行、emoji、括号注释，只给值本身。
+2. 值里不要带标签文字（如「学校：」「课程代码」「Course:」）、外层引号、换行、emoji，也不要自己额外添加括号注释；但原文里本来就有的括号（例如课程名后面的英文副标题、学校的校区说明）要完整保留，左右括号必须成对出现，严禁只留左括号、严禁把结尾的右括号删掉。
 3. 同一字段出现多个候选值时，取最像「本次课程」的那一个：优先课程卡片 / 订单主体 / 本次安排，其次才是聊天正文；不要取聊天里举例或历史消息里的旧信息。多张图片里同一字段取值冲突时按同一原则取舍；不同字段分散在不同图片里时，分别取出来合并成一份结果。
 4. 值要简短：region ≤ 18 字，school ≤ 30 字，major ≤ 24 字，courseCode ≤ 20 字，teacher ≤ 24 字，courseName ≤ 70 字。
 5. 如果所有图片里完全没有课程相关信息，6 个字段全部返回空字符串。
 6. 只输出 JSON，不要任何解释。`;
 
 // 模型偶尔会把「学校：」这类标签或占位词带进值里，这里统一兜底清洗
+// 首尾的包裹符号只剥「整段被同一对括号 / 引号包住」的情况：老写法
+// /^["'「『【（(\[]+|["'」』】）)\]]+$/ 一刀切，会把课程名结尾合法的右括号一起删掉
+// （"Genes, Cells & Evolution（Genetics）" 被删成 "…（Genetics"），这是漏右括号的根因。
+const OCR_WRAP_PAIRS = {
+    '"': '"', "'": "'", '“': '”', '‘': '’', '「': '」', '『': '』', '【': '】', '（': '）', '(': ')', '[': ']'
+};
+
+function stripOcrWrapping(value) {
+    let text = String(value == null ? '' : value).trim();
+    // 引号不会是值的一部分，首尾的引号直接去掉
+    text = text.replace(/^["'“”‘’「『]+/u, '').replace(/["'“”‘’」』]+$/u, '').trim();
+    // 括号：只有整段被同一对包住才剥（例如「（未填写）」这种包裹），
+    // 结尾单独一个「）」说明它是值本身的一部分，必须保留
+    for (let i = 0; i < 2; i += 1) {
+        if (text.length < 2) break;
+        const close = OCR_WRAP_PAIRS[text[0]];
+        if (!close || text[text.length - 1] !== close) break;
+        text = text.slice(1, -1).trim();
+    }
+    return text;
+}
+
 function cleanOcrValue(value, limit) {
     let text = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
     for (let i = 0; i < 2; i += 1) {
         text = text.replace(/^(?:国家或地区|地区|国家|学校|院校|大学|专业|课程代码|课程编号|课程号|辅导老师|老师|课程名称|课程名|课程|region|school|major|course\s*code|teacher|course\s*name)\s*[:：]\s*/iu, '');
     }
-    text = text.replace(/^["'「『【（(\[]+|["'」』】）)\]]+$/gu, '').trim();
+    text = stripOcrWrapping(text);
     if (/^(?:未填写|无|没有|未知|暂无|null|none|n\/a|nan|undefined|（未填写）|\(未填写\))$/iu.test(text)) return '';
     return text.slice(0, limit);
 }
