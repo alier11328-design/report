@@ -8,10 +8,15 @@
  *   cursor   上一页返回的 nextCursor
  *   limit    每页数量，默认 24，上限 60
  */
-import { DB_BINDING, ensureSchema, json, fail, toItem } from './_shared.js';
+import { DB_BINDING, ensureSchema, json, fail, toItem, coreFacetText } from './_shared.js';
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 60;
+
+// LIKE 里的 % 和 _ 是通配符，用户搜「100%」这类词要按字面匹配
+function escapeLike(text) {
+    return text.replace(/[\\%_]/g, ch => `\\${ch}`);
+}
 
 function decodeCursor(cursor) {
     const match = /^(\d+)_([0-9a-fA-F-]{8,40})$/.exec(cursor || '');
@@ -43,19 +48,26 @@ export async function onRequestGet(context) {
         if (product) push('product_type = ?', product);
         if (material) push('material_type = ?', material);
 
-        // 文本字段走模糊匹配；空值列不参与命中（NULL 与 '' 都不会 LIKE 出结果）
+        // 文本字段走模糊匹配；空值列不参与命中（NULL 与 '' 都不会 LIKE 出结果）。
+        // 查询词先去掉括号里的补充说明：「悉尼大学」既能命中「悉尼大学」，
+        // 也能命中「悉尼大学（The University of Sydney）」，两种写法是一所学校。
         const fuzzy = [
             ['country', q.get('country')],
             ['school', q.get('school')],
             ['major', q.get('major')],
-            ['course_code', q.get('code')],
             ['teacher', q.get('teacher')],
             ['course_name', q.get('course')]
         ];
         for (const [column, value] of fuzzy) {
-            const text = (value || '').trim();
-            if (text) push(`${column} LIKE ?`, `%${text}%`);
+            const raw = (value || '').trim();
+            if (!raw) continue;
+            const text = coreFacetText(raw) || raw;
+            push(`${column} LIKE ? ESCAPE '\\'`, `%${escapeLike(text)}%`);
         }
+
+        // 课程代码是「字母 + 数字」的编号，不做括号归一化，原样模糊匹配
+        const code = (q.get('code') || '').trim();
+        if (code) push(`course_code LIKE ? ESCAPE '\\'`, `%${escapeLike(code)}%`);
 
         // 游标分页：按 (created_at, id) 倒序定位，避免 offset 越翻越慢
         // 占位符编号由 params.length 推出，用三份参数保证编号与取值一一对应

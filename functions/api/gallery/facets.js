@@ -7,7 +7,10 @@
  * 有上限（会报 too many terms in compound SELECT），必须拆成多条独立查询，
  * 用 batch() 一次发过去（只算一次请求，且 D1 内部串行执行）。
  */
-import { DB_BINDING, BUCKET_BINDING, D1_CAPACITY_BYTES, ensureSchema, json, fail } from './_shared.js';
+import {
+    DB_BINDING, BUCKET_BINDING, D1_CAPACITY_BYTES, ensureSchema, json, fail,
+    coreFacetText, facetKey
+} from './_shared.js';
 
 const KIND_COLUMNS = [
     ['product', 'product_type'],
@@ -20,6 +23,41 @@ const KIND_COLUMNS = [
 
 // 单个维度的候选值上限，避免老师/学校太多把下拉撑爆
 const MAX_OPTIONS = 100;
+
+/**
+ * 把「同一个人 / 同一所学校 / 同一个专业的不同写法」合并成一个选项。
+ * 例：悉尼大学(3 张) + 悉尼大学（The University of Sydney）(5 张) → 悉尼大学(8 张)
+ * 展示名优先用不带括号的原写法（更像用户平时的叫法），整组都没有不带括号的写法时，
+ * 取出现次数最多的那个写法。筛选接口同样按核心词比对，所以点这个选项两种写法都会出来。
+ */
+function mergeFacetRows(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+        const value = String(row?.value || '').trim();
+        if (!value) continue;
+        const count = Number(row?.c) || 0;
+        const key = facetKey(value);
+        let group = groups.get(key);
+        if (!group) {
+            group = { count: 0, variants: new Map() };
+            groups.set(key, group);
+        }
+        group.count += count;
+        group.variants.set(value, (group.variants.get(value) || 0) + count);
+    }
+
+    const out = [];
+    for (const group of groups.values()) {
+        const variants = [...group.variants.entries()];
+        // 不带括号的写法是「干净」的展示名；没有就全部参与比较
+        const clean = variants.filter(([value]) => coreFacetText(value) === value);
+        const pool = clean.length ? clean : variants;
+        pool.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+        out.push({ value: pool[0][0], count: group.count });
+    }
+
+    return out.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-Hans-CN'));
+}
 
 export async function onRequestGet(context) {
     const { env } = context;
@@ -46,10 +84,8 @@ export async function onRequestGet(context) {
 
         KIND_COLUMNS.forEach(([kind], index) => {
             const rows = results[index]?.results || [];
-            payload[kind] = rows
-                .sort((a, b) => b.c - a.c)
-                .slice(0, MAX_OPTIONS)
-                .map(row => ({ value: row.value, count: row.c }));
+            // 先按核心词合并同义写法，再排序截断（合并后条数会变少，排序也要跟着重算）
+            payload[kind] = mergeFacetRows(rows).slice(0, MAX_OPTIONS);
         });
 
         return json(payload, 200, {

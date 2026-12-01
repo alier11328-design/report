@@ -133,6 +133,31 @@ export async function hashIp(request) {
         .join('');
 }
 
+// 同一所学校 / 同一个专业常被存成几种写法：「悉尼大学」与「悉尼大学（The University of Sydney）」。
+// 这里把括号里的补充说明（中英文括号都算）去掉，得到「核心词」：
+// 筛选项按核心词分组合并，筛选时也用核心词比对，两种写法都能命中同一批图。
+// 括号允许左右混写（「Statistics(统计学）」这种手抖写法很常见），所以左右括号分开判断。
+const BRACKET_RES = [
+    /[（(][^（()）]*[）)]/g,
+    /[【\[][^【\[\]】]*[】\]]/g,
+    /[〔〖][^〔〖〕〗]*[〕〗]/g,
+    // 只有左括号、后面一直没闭合的补充说明（如「悉尼大学（The University of Sydney」）也算
+    /[（(【\[〔〖][^（()）】\[\]〕〗]*$/g
+];
+
+export function coreFacetText(value) {
+    let text = String(value == null ? '' : value);
+    for (const re of BRACKET_RES) text = text.replace(re, ' ');
+    return text.replace(/\s+/g, ' ').trim();
+}
+
+// 分组 / 比对用的 key：核心词小写（核心词为空时退回原值，避免把「（仅括号）」这类值合并成空）
+export function facetKey(value) {
+    const core = coreFacetText(value);
+    const base = core || String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    return base.toLowerCase();
+}
+
 // 只认真实的图片文件头，避免把任意文件当图片塞进库
 export function sniffImageMime(bytes) {
     if (!bytes || bytes.length < 12) return '';

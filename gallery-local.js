@@ -26,6 +26,55 @@ function formatSize(bytes) {
     return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.round(n / 1024)}KB`;
 }
 
+// 同一所学校 / 同一个专业常被存成几种写法：「悉尼大学」与「悉尼大学（The University of Sydney）」。
+// 与线上 functions/api/gallery/_shared.js 的规则保持一致：去掉括号里的补充说明后分组，
+// 筛选项合并成一个，筛选时也按核心词比对。左右括号允许混写（「Statistics(统计学）」）。
+const BRACKET_RES = [
+    /[（(][^（()）]*[）)]/g,
+    /[【\[][^【\[\]】]*[】\]]/g,
+    /[〔〖][^〔〖〕〗]*[〕〗]/g,
+    /[（(【\[〔〖][^（()）】\[\]〕〗]*$/g
+];
+
+function coreFacetText(value) {
+    let text = String(value == null ? '' : value);
+    for (const re of BRACKET_RES) text = text.replace(re, ' ');
+    return text.replace(/\s+/g, ' ').trim();
+}
+
+function facetKey(value) {
+    const core = coreFacetText(value);
+    const base = core || String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    return base.toLowerCase();
+}
+
+// 把同一核心词的多个写法合并成一个选项（展示名优先用不带括号的写法，次数累加）
+function mergeFacetRows(rows) {
+    const groups = new Map();
+    for (const row of rows) {
+        const value = String(row?.value || '').trim();
+        if (!value) continue;
+        const count = Number(row?.count ?? row?.c) || 0;
+        const key = facetKey(value);
+        let group = groups.get(key);
+        if (!group) {
+            group = { count: 0, variants: new Map() };
+            groups.set(key, group);
+        }
+        group.count += count;
+        group.variants.set(value, (group.variants.get(value) || 0) + count);
+    }
+    const out = [];
+    for (const group of groups.values()) {
+        const variants = [...group.variants.entries()];
+        const clean = variants.filter(([value]) => coreFacetText(value) === value);
+        const pool = clean.length ? clean : variants;
+        pool.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]));
+        out.push({ value: pool[0][0], count: group.count });
+    }
+    return out.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-Hans-CN'));
+}
+
 const META_FIELDS = {
     product_type: 40,
     material_type: 40,
@@ -190,10 +239,13 @@ export function registerGalleryRoutes(app, rootDir) {
 
             const fuzzy = ['country', 'school', 'major', 'teacher', 'course'];
             for (const key of fuzzy) {
-                const text = String(q[key] || '').trim().toLowerCase();
+                const text = String(q[key] || '').trim();
                 if (!text) continue;
                 const column = key === 'course' ? 'course_name' : key;
-                rows = rows.filter(r => String(r[column] || '').toLowerCase().includes(text));
+                // 查询词去掉括号补充说明后按核心词比对（与线上 SQL 的 LIKE %核心词% 一致）：
+                // 搜「悉尼大学」能命中带英文括号的写法，搜英文名也能命中括号里的那部分
+                const needle = (coreFacetText(text) || text).toLowerCase();
+                rows = rows.filter(r => String(r[column] || '').toLowerCase().includes(needle));
             }
             const code = String(q.code || '').trim().toLowerCase();
             if (code) rows = rows.filter(r => String(r.course_code || '').toLowerCase().includes(code));
@@ -233,9 +285,8 @@ export function registerGalleryRoutes(app, rootDir) {
                     if (!value) continue;
                     map.set(value, (map.get(value) || 0) + 1);
                 }
-                return [...map.entries()]
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([value, count]) => ({ value, count }));
+                // 与线上 facets 一致：先把同义写法（如带 / 不带英文括号）合并再排序
+                return mergeFacetRows([...map.entries()].map(([value, count]) => ({ value, count })));
             };
             res.json({
                 ok: true,
