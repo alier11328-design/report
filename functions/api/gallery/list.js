@@ -8,7 +8,7 @@
  *   cursor   上一页返回的 nextCursor
  *   limit    每页数量，默认 24，上限 60
  */
-import { DB_BINDING, ensureSchema, json, fail, toItem, coreFacetText } from './_shared.js';
+import { DB_BINDING, ensureSchema, json, fail, toItem, facetKeys, countryAliases } from './_shared.js';
 
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 60;
@@ -49,8 +49,10 @@ export async function onRequestGet(context) {
         if (material) push('material_type = ?', material);
 
         // 文本字段走模糊匹配；空值列不参与命中（NULL 与 '' 都不会 LIKE 出结果）。
-        // 查询词先去掉括号里的补充说明：「悉尼大学」既能命中「悉尼大学」，
-        // 也能命中「悉尼大学（The University of Sydney）」，两种写法是一所学校。
+        // 查询词按筛选项同一套规则拆成 1~2 个 key（完整核心词 / 中文主体），任一命中即算，
+        // 这样「悉尼大学」能出「悉尼大学（The University of Sydney）」，
+        // 「伯明翰大学」能出「伯明翰大学University of Birmingham」，
+        // 反过来贴一串带英文缩写的全名也能命中只写中文的那些图。
         const fuzzy = [
             ['country', q.get('country')],
             ['school', q.get('school')],
@@ -61,8 +63,14 @@ export async function onRequestGet(context) {
         for (const [column, value] of fuzzy) {
             const raw = (value || '').trim();
             if (!raw) continue;
-            const text = coreFacetText(raw) || raw;
-            push(`${column} LIKE ? ESCAPE '\\'`, `%${escapeLike(text)}%`);
+            // 国家地区还要带上同义写法：选「澳大利亚」也要出存成「澳洲」的图
+            const words = column === 'country' ? countryAliases(raw) : facetKeys(raw).filter(Boolean);
+            if (!words.length) continue;
+            const parts = words.map(word => {
+                params.push(`%${escapeLike(word)}%`);
+                return `${column} LIKE ?${params.length} ESCAPE '\\'`;
+            });
+            clauses.push(`(${parts.join(' OR ')})`);
         }
 
         // 课程代码是「字母 + 数字」的编号，不做括号归一化，原样模糊匹配

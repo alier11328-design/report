@@ -9,53 +9,101 @@
  */
 import {
     DB_BINDING, BUCKET_BINDING, D1_CAPACITY_BYTES, ensureSchema, json, fail,
-    coreFacetText, facetKey
+    coreFacetText, cjkFacetText, facetKeys, canonicalCountry
 } from './_shared.js';
 
 const KIND_COLUMNS = [
-    ['product', 'product_type'],
-    ['material', 'material_type'],
-    ['teacher', 'teacher'],
-    ['school', 'school'],
-    ['major', 'major'],
-    ['country', 'country']
+    ['product', 'product_type', false],
+    ['material', 'material_type', false],
+    // 老师名是「英文名.中文名+老师」，英文部分是区分同一个姓的人的关键，
+    // 去掉英文会把「Nimo.张老师」和「Andy.Zhang.张老师」并成一个人，所以不启用中文主体 key
+    ['teacher', 'teacher', false],
+    ['school', 'school', true],
+    ['major', 'major', true],
+    ['country', 'country', true]
 ];
 
 // 单个维度的候选值上限，避免老师/学校太多把下拉撑爆
 const MAX_OPTIONS = 100;
 
 /**
+ * 合并后这一组该叫什么名字。
+ * 硬要求：展示名必须是组内每个写法的原文子串 —— 筛选接口是按 LIKE 原文匹配的，
+ * 名字只要有一处不是子串，点这个选项就会漏图。
+ * 满足条件后取最长的那个（越长信息越全），同长度取次数多的。
+ * 一个都不满足时（如「The University of Sydney」与「悉尼大学」互不为子串）退回最多的写法。
+ */
+function pickFacetName(members) {
+    if (members.length === 1) return members[0].value;
+    const lowered = members.map(member => member.value.toLowerCase());
+    const candidates = new Map();
+    for (const member of members) {
+        for (const name of [coreFacetText(member.value), cjkFacetText(member.value)]) {
+            if (!name || candidates.has(name)) continue;
+            const needle = name.toLowerCase();
+            if (!lowered.every(value => value.includes(needle))) continue;
+            candidates.set(name, members.reduce(
+                (sum, item) => sum + (item.value.toLowerCase().includes(needle) ? item.count : 0), 0
+            ));
+        }
+    }
+    const pool = [...candidates.entries()];
+    if (!pool.length) {
+        return [...members]
+            .sort((a, b) => b.count - a.count || a.value.length - b.value.length || a.value.localeCompare(b.value))
+            [0].value;
+    }
+    pool.sort((a, b) => b[0].length - a[0].length || b[1] - a[1] || a[0].localeCompare(b[0]));
+    return pool[0][0];
+}
+
+/**
  * 把「同一个人 / 同一所学校 / 同一个专业的不同写法」合并成一个选项。
  * 例：悉尼大学(3 张) + 悉尼大学（The University of Sydney）(5 张) → 悉尼大学(8 张)
- * 展示名优先用不带括号的原写法（更像用户平时的叫法），整组都没有不带括号的写法时，
- * 取出现次数最多的那个写法。筛选接口同样按核心词比对，所以点这个选项两种写法都会出来。
+ *     伯明翰大学(9 张) + 伯明翰大学University of Birmingham(3 张) → 伯明翰大学(12 张)
+ * 不同写法之间只要有一个 key 相同（完整核心词 / 中文主体）就归为一组，
+ * 所以用并查集：A 和 B 因中文主体相同合并、B 和 C 因完整核心词相同合并时，三者会成一整组。
+ * useCjk = false 时只用完整核心词（老师这类「英文名.中文名」的维度必须关掉）。
  */
-function mergeFacetRows(rows) {
-    const groups = new Map();
+export function mergeFacetRows(rows, useCjk = true) {
+    const entries = [];
     for (const row of rows) {
         const value = String(row?.value || '').trim();
         if (!value) continue;
-        const count = Number(row?.c) || 0;
-        const key = facetKey(value);
-        let group = groups.get(key);
-        if (!group) {
-            group = { count: 0, variants: new Map() };
-            groups.set(key, group);
-        }
-        group.count += count;
-        group.variants.set(value, (group.variants.get(value) || 0) + count);
+        const keys = facetKeys(value);
+        entries.push({ value, count: Number(row?.c) || 0, keys: useCjk ? keys : keys.slice(0, 1) });
     }
+    if (!entries.length) return [];
+
+    const parent = entries.map((_, index) => index);
+    const find = index => (parent[index] === index ? index : (parent[index] = find(parent[index])));
+    const union = (a, b) => {
+        const rootA = find(a);
+        const rootB = find(b);
+        if (rootA !== rootB) parent[rootB] = rootA;
+    };
+    const owner = new Map();
+    entries.forEach((entry, index) => {
+        for (const key of entry.keys) {
+            if (owner.has(key)) union(owner.get(key), index);
+            else owner.set(key, index);
+        }
+    });
+
+    const groups = new Map();
+    entries.forEach((entry, index) => {
+        const root = find(index);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(entry);
+    });
 
     const out = [];
-    for (const group of groups.values()) {
-        const variants = [...group.variants.entries()];
-        // 不带括号的写法是「干净」的展示名；没有就全部参与比较
-        const clean = variants.filter(([value]) => coreFacetText(value) === value);
-        const pool = clean.length ? clean : variants;
-        pool.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]));
-        out.push({ value: pool[0][0], count: group.count });
+    for (const members of groups.values()) {
+        out.push({
+            value: pickFacetName(members),
+            count: members.reduce((sum, member) => sum + member.count, 0)
+        });
     }
-
     return out.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-Hans-CN'));
 }
 
@@ -82,10 +130,20 @@ export async function onRequestGet(context) {
             capacityBytes: env[BUCKET_BINDING] ? null : D1_CAPACITY_BYTES
         };
 
-        KIND_COLUMNS.forEach(([kind], index) => {
-            const rows = results[index]?.results || [];
-            // 先按核心词合并同义写法，再排序截断（合并后条数会变少，排序也要跟着重算）
-            payload[kind] = mergeFacetRows(rows).slice(0, MAX_OPTIONS);
+        KIND_COLUMNS.forEach(([kind, , useCjk], index) => {
+            let rows = results[index]?.results || [];
+            if (kind === 'country') {
+                // 国家地区先按同义词表归到标准名（澳洲 → 澳大利亚），再走写法合并
+                const canonical = new Map();
+                for (const row of rows) {
+                    const name = canonicalCountry(row.value);
+                    if (!name) continue;
+                    canonical.set(name, (canonical.get(name) || 0) + (Number(row.c) || 0));
+                }
+                rows = [...canonical.entries()].map(([value, c]) => ({ value, c }));
+            }
+            // 先合并同义写法，再排序截断（合并后条数会变少，排序也要跟着重算）
+            payload[kind] = mergeFacetRows(rows, useCjk).slice(0, MAX_OPTIONS);
         });
 
         return json(payload, 200, {

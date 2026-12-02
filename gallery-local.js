@@ -26,9 +26,13 @@ function formatSize(bytes) {
     return n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)}MB` : `${Math.round(n / 1024)}KB`;
 }
 
-// 同一所学校 / 同一个专业常被存成几种写法：「悉尼大学」与「悉尼大学（The University of Sydney）」。
-// 与线上 functions/api/gallery/_shared.js 的规则保持一致：去掉括号里的补充说明后分组，
-// 筛选项合并成一个，筛选时也按核心词比对。左右括号允许混写（「Statistics(统计学）」）。
+// 同一所学校 / 同一个专业常被存成好几种写法，实际数据里主要是三类：
+//   ① 「悉尼大学」与「悉尼大学（The University of Sydney）」——括号里补英文
+//   ② 「伯明翰大学」与「伯明翰大学University of Birmingham」——中文名后直接粘英文
+//   ③ 「伦敦大学学院」与「UCL伦敦大学学院」——英文缩写粘在中文名前面
+// 与线上 functions/api/gallery/_shared.js 的规则保持一致：每个值给两个 key
+// （括号外的完整核心词 / 只含汉字的中文主体），任一 key 相同就算同一个值。
+// 左右括号允许混写（「Statistics(统计学）」这种手抖写法很常见）。
 const BRACKET_RES = [
     /[（(][^（()）]*[）)]/g,
     /[【\[][^【\[\]】]*[】\]]/g,
@@ -36,41 +40,138 @@ const BRACKET_RES = [
     /[（(【\[〔〖][^（()）】\[\]〕〗]*$/g
 ];
 
+// 汉字 + 日文假名 + 韩文谚文
+const CJK_CHARS = /[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g;
+
 function coreFacetText(value) {
     let text = String(value == null ? '' : value);
     for (const re of BRACKET_RES) text = text.replace(re, ' ');
     return text.replace(/\s+/g, ' ').trim();
 }
 
-function facetKey(value) {
-    const core = coreFacetText(value);
-    const base = core || String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
-    return base.toLowerCase();
+function cjkFacetText(value) {
+    const hits = String(value == null ? '' : value).match(CJK_CHARS);
+    return hits ? hits.join('') : '';
 }
 
-// 把同一核心词的多个写法合并成一个选项（展示名优先用不带括号的写法，次数累加）
-function mergeFacetRows(rows) {
-    const groups = new Map();
+function facetKeys(value) {
+    const raw = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    const core = coreFacetText(raw) || raw;
+    const keys = [core.toLowerCase()];
+    const cjk = cjkFacetText(raw);
+    if (cjk && cjk.toLowerCase() !== keys[0]) keys.push(cjk.toLowerCase());
+    return keys;
+}
+
+// 「澳洲 / 澳大利亚」「香港 / 中国香港」这类同义叫法，靠括号 / 中英混写规则合不了，
+// 与线上 _shared.js 用同一张同义词表（只用于国家地区这一维度）
+const COUNTRY_CANON = [
+    ['澳大利亚', ['澳大利亚', '澳洲', 'australia', 'aus']],
+    ['新西兰', ['新西兰', 'newzealand', 'nz']],
+    ['中国香港', ['中国香港', '香港', 'hongkong', 'hk']],
+    ['中国澳门', ['中国澳门', '澳门', 'macau', 'macao']],
+    ['中国台湾', ['中国台湾', '台湾', 'taiwan']],
+    ['英国', ['英国', 'uk', 'unitedkingdom', 'england', 'britain']],
+    ['美国', ['美国', 'usa', 'us', 'unitedstates', 'america']],
+    ['加拿大', ['加拿大', 'canada']],
+    ['新加坡', ['新加坡', 'singapore']],
+    ['爱尔兰', ['爱尔兰', 'ireland']],
+    ['荷兰', ['荷兰', 'netherlands', 'holland']],
+    ['德国', ['德国', 'germany']],
+    ['法国', ['法国', 'france']],
+    ['日本', ['日本', 'japan']],
+    ['韩国', ['韩国', 'korea', 'southkorea']],
+    ['马来西亚', ['马来西亚', 'malaysia']]
+];
+
+const COUNTRY_LOOKUP = new Map();
+for (const [canonical, aliases] of COUNTRY_CANON) {
+    for (const alias of aliases) COUNTRY_LOOKUP.set(alias, canonical);
+}
+
+function countryKey(value) {
+    return String(value == null ? '' : value).toLowerCase().replace(/[\s·.\-_()（）]/g, '');
+}
+
+function canonicalCountry(value) {
+    const raw = String(value == null ? '' : value).trim();
+    return COUNTRY_LOOKUP.get(countryKey(raw)) || raw;
+}
+
+function countryAliases(value) {
+    const raw = String(value == null ? '' : value).trim();
+    const canonical = canonicalCountry(raw);
+    const found = COUNTRY_CANON.find(([name]) => name === canonical);
+    const list = found ? [canonical, ...found[1]] : [raw];
+    return [...new Set(list.map(item => item.trim()).filter(Boolean))];
+}
+
+// 合并后这一组该叫什么名字：必须是组内每个写法的原文子串（筛选按 LIKE 原文匹配，
+// 名字不是子串就会漏图），满足条件后取最长的；一个都不满足时退回最多的写法。
+function pickFacetName(members) {
+    if (members.length === 1) return members[0].value;
+    const lowered = members.map(member => member.value.toLowerCase());
+    const candidates = new Map();
+    for (const member of members) {
+        for (const name of [coreFacetText(member.value), cjkFacetText(member.value)]) {
+            if (!name || candidates.has(name)) continue;
+            const needle = name.toLowerCase();
+            if (!lowered.every(value => value.includes(needle))) continue;
+            candidates.set(name, members.reduce(
+                (sum, item) => sum + (item.value.toLowerCase().includes(needle) ? item.count : 0), 0
+            ));
+        }
+    }
+    const pool = [...candidates.entries()];
+    if (!pool.length) {
+        return [...members]
+            .sort((a, b) => b.count - a.count || a.value.length - b.value.length || a.value.localeCompare(b.value))
+            [0].value;
+    }
+    pool.sort((a, b) => b[0].length - a[0].length || b[1] - a[1] || a[0].localeCompare(b[0]));
+    return pool[0][0];
+}
+
+// 把同一实体的多个写法合并成一个选项（并查集：任一 key 相同即同一组），次数累加。
+// useCjk = false 时只用完整核心词（老师名是「英文名.中文名」，英文部分是区分同名者的关键）
+function mergeFacetRows(rows, useCjk = true) {
+    const entries = [];
     for (const row of rows) {
         const value = String(row?.value || '').trim();
         if (!value) continue;
-        const count = Number(row?.count ?? row?.c) || 0;
-        const key = facetKey(value);
-        let group = groups.get(key);
-        if (!group) {
-            group = { count: 0, variants: new Map() };
-            groups.set(key, group);
-        }
-        group.count += count;
-        group.variants.set(value, (group.variants.get(value) || 0) + count);
+        const keys = facetKeys(value);
+        entries.push({ value, count: Number(row?.count ?? row?.c) || 0, keys: useCjk ? keys : keys.slice(0, 1) });
     }
+    if (!entries.length) return [];
+
+    const parent = entries.map((_, index) => index);
+    const find = index => (parent[index] === index ? index : (parent[index] = find(parent[index])));
+    const union = (a, b) => {
+        const rootA = find(a);
+        const rootB = find(b);
+        if (rootA !== rootB) parent[rootB] = rootA;
+    };
+    const owner = new Map();
+    entries.forEach((entry, index) => {
+        for (const key of entry.keys) {
+            if (owner.has(key)) union(owner.get(key), index);
+            else owner.set(key, index);
+        }
+    });
+
+    const groups = new Map();
+    entries.forEach((entry, index) => {
+        const root = find(index);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push(entry);
+    });
+
     const out = [];
-    for (const group of groups.values()) {
-        const variants = [...group.variants.entries()];
-        const clean = variants.filter(([value]) => coreFacetText(value) === value);
-        const pool = clean.length ? clean : variants;
-        pool.sort((a, b) => b[1] - a[1] || a[0].length - b[0].length || a[0].localeCompare(b[0]));
-        out.push({ value: pool[0][0], count: group.count });
+    for (const members of groups.values()) {
+        out.push({
+            value: pickFacetName(members),
+            count: members.reduce((sum, member) => sum + member.count, 0)
+        });
     }
     return out.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'zh-Hans-CN'));
 }
@@ -242,10 +343,17 @@ export function registerGalleryRoutes(app, rootDir) {
                 const text = String(q[key] || '').trim();
                 if (!text) continue;
                 const column = key === 'course' ? 'course_name' : key;
-                // 查询词去掉括号补充说明后按核心词比对（与线上 SQL 的 LIKE %核心词% 一致）：
-                // 搜「悉尼大学」能命中带英文括号的写法，搜英文名也能命中括号里的那部分
-                const needle = (coreFacetText(text) || text).toLowerCase();
-                rows = rows.filter(r => String(r[column] || '').toLowerCase().includes(needle));
+                // 查询词按筛选项同一套规则拆成 1~2 个 key（完整核心词 / 中文主体），任一命中即算：
+                // 搜「悉尼大学」能命中带英文括号的写法，贴带英文缩写的全名也能命中只写中文的那些图。
+                // 国家地区额外带上同义写法（选「澳大利亚」也要出存成「澳洲」的图）
+                const keys = key === 'country'
+                    ? countryAliases(text).map(item => item.toLowerCase())
+                    : facetKeys(text).filter(Boolean);
+                if (!keys.length) continue;
+                rows = rows.filter(r => {
+                    const cell = String(r[column] || '').toLowerCase();
+                    return keys.some(needle => cell.includes(needle));
+                });
             }
             const code = String(q.code || '').trim().toLowerCase();
             if (code) rows = rows.filter(r => String(r.course_code || '').toLowerCase().includes(code));
@@ -278,15 +386,16 @@ export function registerGalleryRoutes(app, rootDir) {
     app.get('/api/gallery/facets', (_req, res) => {
         try {
             const rows = load();
-            const bucket = key => {
+            const bucket = (key, canonicalize, useCjk = true) => {
                 const map = new Map();
                 for (const row of rows) {
-                    const value = row[key];
+                    // 国家地区先归到标准名（澳洲 → 澳大利亚），再走写法合并
+                    const value = canonicalize ? canonicalize(row[key]) : row[key];
                     if (!value) continue;
                     map.set(value, (map.get(value) || 0) + 1);
                 }
-                // 与线上 facets 一致：先把同义写法（如带 / 不带英文括号）合并再排序
-                return mergeFacetRows([...map.entries()].map(([value, count]) => ({ value, count })));
+                // 与线上 facets 一致：先把同义写法（带 / 不带英文括号、中英混写）合并再排序
+                return mergeFacetRows([...map.entries()].map(([value, count]) => ({ value, count })), useCjk);
             };
             res.json({
                 ok: true,
@@ -294,12 +403,12 @@ export function registerGalleryRoutes(app, rootDir) {
                 // 与线上 facet 返回保持一致：D1 单库上限 500MB
                 usedBytes: rows.reduce((sum, r) => sum + (r.bytes || 0), 0),
                 capacityBytes: D1_CAPACITY_BYTES,
-                product: bucket('product_type'),
-                material: bucket('material_type'),
-                teacher: bucket('teacher').slice(0, 100),
+                product: bucket('product_type', null, false),
+                material: bucket('material_type', null, false),
+                teacher: bucket('teacher', null, false).slice(0, 100),
                 school: bucket('school').slice(0, 100),
                 major: bucket('major').slice(0, 100),
-                country: bucket('country')
+                country: bucket('country', canonicalCountry)
             });
         } catch (error) {
             console.error('[local gallery facets]', error);

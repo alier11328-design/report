@@ -133,9 +133,13 @@ export async function hashIp(request) {
         .join('');
 }
 
-// 同一所学校 / 同一个专业常被存成几种写法：「悉尼大学」与「悉尼大学（The University of Sydney）」。
-// 这里把括号里的补充说明（中英文括号都算）去掉，得到「核心词」：
-// 筛选项按核心词分组合并，筛选时也用核心词比对，两种写法都能命中同一批图。
+// 同一所学校 / 同一个专业常被存成好几种写法，实际数据里主要是三类：
+//   ① 「悉尼大学」与「悉尼大学（The University of Sydney）」——括号里补英文
+//   ② 「伯明翰大学」与「伯明翰大学University of Birmingham」——中文名后直接粘英文
+//   ③ 「伦敦大学学院」与「UCL伦敦大学学院」——英文缩写粘在中文名前面
+// ① 去掉括号内容就能归一；②③ 得把非中文的外壳去掉、只留中文主体。
+// 所以每个值给两个 key：括号外的完整核心词（保住 Data Science 这类纯英文名）、
+// 以及只含汉字的中文主体（把中英混写并到中文名上）。任一 key 相同就算同一个值。
 // 括号允许左右混写（「Statistics(统计学）」这种手抖写法很常见），所以左右括号分开判断。
 const BRACKET_RES = [
     /[（(][^（()）]*[）)]/g,
@@ -145,17 +149,80 @@ const BRACKET_RES = [
     /[（(【\[〔〖][^（()）】\[\]〕〗]*$/g
 ];
 
+// 汉字 + 日文假名 + 韩文谚文，够覆盖实际会出现的写法
+const CJK_CHARS = /[\u3400-\u4dbf\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/g;
+
 export function coreFacetText(value) {
     let text = String(value == null ? '' : value);
     for (const re of BRACKET_RES) text = text.replace(re, ' ');
     return text.replace(/\s+/g, ' ').trim();
 }
 
-// 分组 / 比对用的 key：核心词小写（核心词为空时退回原值，避免把「（仅括号）」这类值合并成空）
+// 整串里的中文主体（含括号里的中文）；一个中文都没有时返回 ''
+export function cjkFacetText(value) {
+    const hits = String(value == null ? '' : value).match(CJK_CHARS);
+    return hits ? hits.join('') : '';
+}
+
+// 分组 / 比对用的 key 列表。第一个永远是「核心词」，筛选接口按它做 LIKE；
+// 中文主体 key 只在有中文时才有，用来把中英混写合并到一起。
+export function facetKeys(value) {
+    const raw = String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
+    const core = coreFacetText(raw) || raw;
+    const keys = [core.toLowerCase()];
+    const cjk = cjkFacetText(raw);
+    if (cjk && cjk.toLowerCase() !== keys[0]) keys.push(cjk.toLowerCase());
+    return keys;
+}
+
 export function facetKey(value) {
-    const core = coreFacetText(value);
-    const base = core || String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
-    return base.toLowerCase();
+    return facetKeys(value)[0];
+}
+
+// 「澳洲 / 澳大利亚」「香港 / 中国香港」这类不是写法差异、而是同一个地方的两种叫法，
+// 靠括号 / 中英混写规则合不了，只能显式列一张同义词表（只用于国家地区这一个维度）。
+// 键统一成小写去空格后的写法，值是展示用的标准名。
+const COUNTRY_CANON = [
+    ['澳大利亚', ['澳大利亚', '澳洲', 'australia', 'aus']],
+    ['新西兰', ['新西兰', 'newzealand', 'nz']],
+    ['中国香港', ['中国香港', '香港', 'hongkong', 'hk']],
+    ['中国澳门', ['中国澳门', '澳门', 'macau', 'macao']],
+    ['中国台湾', ['中国台湾', '台湾', 'taiwan']],
+    ['英国', ['英国', 'uk', 'unitedkingdom', 'england', 'britain']],
+    ['美国', ['美国', 'usa', 'us', 'unitedstates', 'america']],
+    ['加拿大', ['加拿大', 'canada']],
+    ['新加坡', ['新加坡', 'singapore']],
+    ['爱尔兰', ['爱尔兰', 'ireland']],
+    ['荷兰', ['荷兰', 'netherlands', 'holland']],
+    ['德国', ['德国', 'germany']],
+    ['法国', ['法国', 'france']],
+    ['日本', ['日本', 'japan']],
+    ['韩国', ['韩国', 'korea', 'southkorea']],
+    ['马来西亚', ['马来西亚', 'malaysia']]
+];
+
+const COUNTRY_LOOKUP = new Map();
+for (const [canonical, aliases] of COUNTRY_CANON) {
+    for (const alias of aliases) COUNTRY_LOOKUP.set(alias, canonical);
+}
+
+function countryKey(value) {
+    return String(value == null ? '' : value).toLowerCase().replace(/[\s·.\-_()（）]/g, '');
+}
+
+// 归到标准名；词表里没有的原样返回（不认识的写法不会被硬改）
+export function canonicalCountry(value) {
+    const raw = String(value == null ? '' : value).trim();
+    return COUNTRY_LOOKUP.get(countryKey(raw)) || raw;
+}
+
+// 查一个国家地区时该同时匹配哪些写法（点「澳大利亚」也要能出存成「澳洲」的图）
+export function countryAliases(value) {
+    const raw = String(value == null ? '' : value).trim();
+    const canonical = canonicalCountry(raw);
+    const found = COUNTRY_CANON.find(([name]) => name === canonical);
+    const list = found ? [canonical, ...found[1]] : [raw];
+    return [...new Set(list.map(item => item.trim()).filter(Boolean))];
 }
 
 // 只认真实的图片文件头，避免把任意文件当图片塞进库
