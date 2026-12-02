@@ -345,10 +345,11 @@ export function registerGalleryRoutes(app, rootDir) {
                 const column = key === 'course' ? 'course_name' : key;
                 // 查询词按筛选项同一套规则拆成 1~2 个 key（完整核心词 / 中文主体），任一命中即算：
                 // 搜「悉尼大学」能命中带英文括号的写法，贴带英文缩写的全名也能命中只写中文的那些图。
-                // 国家地区额外带上同义写法（选「澳大利亚」也要出存成「澳洲」的图）
-                const keys = key === 'country'
-                    ? countryAliases(text).map(item => item.toLowerCase())
-                    : facetKeys(text).filter(Boolean);
+                // 国家地区额外带上同义写法；老师只用完整核心词（英文名是区分同名者的关键）
+                let keys;
+                if (key === 'country') keys = countryAliases(text).map(item => item.toLowerCase());
+                else if (key === 'teacher') keys = [facetKeys(text)[0]].filter(Boolean);
+                else keys = facetKeys(text).filter(Boolean);
                 if (!keys.length) continue;
                 rows = rows.filter(r => {
                     const cell = String(r[column] || '').toLowerCase();

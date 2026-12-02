@@ -53,18 +53,23 @@ export async function onRequestGet(context) {
         // 这样「悉尼大学」能出「悉尼大学（The University of Sydney）」，
         // 「伯明翰大学」能出「伯明翰大学University of Birmingham」，
         // 反过来贴一串带英文缩写的全名也能命中只写中文的那些图。
+        // 老师名例外：英文名是区分同名者的关键，只用完整核心词，不能退到中文主体
+        // （否则搜「Nimo.张老师」会把 Andy.Zhang.张老师 一起带出来）。
         const fuzzy = [
-            ['country', q.get('country')],
-            ['school', q.get('school')],
-            ['major', q.get('major')],
-            ['teacher', q.get('teacher')],
-            ['course_name', q.get('course')]
+            ['country', q.get('country'), 'country'],
+            ['school', q.get('school'), 'facet'],
+            ['major', q.get('major'), 'facet'],
+            ['teacher', q.get('teacher'), 'core'],
+            ['course_name', q.get('course'), 'facet']
         ];
-        for (const [column, value] of fuzzy) {
+        for (const [column, value, mode] of fuzzy) {
             const raw = (value || '').trim();
             if (!raw) continue;
             // 国家地区还要带上同义写法：选「澳大利亚」也要出存成「澳洲」的图
-            const words = column === 'country' ? countryAliases(raw) : facetKeys(raw).filter(Boolean);
+            let words;
+            if (mode === 'country') words = countryAliases(raw);
+            else if (mode === 'core') words = [facetKeys(raw)[0]].filter(Boolean);
+            else words = facetKeys(raw).filter(Boolean);
             if (!words.length) continue;
             const parts = words.map(word => {
                 params.push(`%${escapeLike(word)}%`);

@@ -95,6 +95,10 @@ try {
         && facets.teacher.filter(x => x.value === 'Ben.测试老师').length === 1
         && !facets.teacher.some(x => x.value === '测试老师'), teacher.join(' | '));
 
+    const byTeacher = async value => (await get(`/api/gallery/list?limit=60&teacher=${encodeURIComponent(value)}`)).items.length;
+    check('老师：筛「Amy.测试老师」不会带出同姓的 Ben',
+        (await byTeacher('Amy.测试老师')) === 1 && (await byTeacher('Ben.测试老师')) === 1);
+
     const bySchool = async value => (await get(`/api/gallery/list?limit=60&school=${encodeURIComponent(value)}`)).items.length;
     check('筛选「悉尼大学」→ 两种写法的图都出来', (await bySchool('悉尼大学')) === 3);
     check('筛选「悉尼大学（The University of Sydney）」→ 同样都出来', (await bySchool('悉尼大学（The University of Sydney）')) === 3);
