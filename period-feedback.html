@@ -2127,6 +2127,25 @@
                     foreignObjectRendering: false,
                     ignoreElements: function(element) {
                         return element.classList && element.classList.contains('paste-area');
+                    },
+                    // html2canvas 会把渐变里低透明度的 rgba() 放大（如 0.05 画成近 0.09），
+                    // 导致浅色卡片导出后底色偏红、和实时预览不一致。
+                    // 在克隆 DOM 里把背景渐变中的 rgba() 按 alpha 烘焙成等价实色，预览不动、导出自动对齐。
+                    onclone: function(clonedDoc) {
+                        const win = clonedDoc.defaultView;
+                        if (!win) return;
+                        clonedDoc.querySelectorAll('*').forEach(node => {
+                            let bi = '';
+                            try { bi = win.getComputedStyle(node).backgroundImage || ''; } catch (e) { return; }
+                            if (!bi || bi.indexOf('rgba(') < 0) return;
+                            const baked = bi.replace(/rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)/g,
+                                (m, r, g, b, a) => {
+                                    const alpha = parseFloat(a);
+                                    const mix = c => Math.round(255 + (parseFloat(c) - 255) * alpha);
+                                    return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+                                });
+                            if (baked !== bi) node.style.backgroundImage = baked;
+                        });
                     }
                 });
                 const link = document.createElement('a');
