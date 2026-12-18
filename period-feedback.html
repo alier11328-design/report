@@ -440,18 +440,12 @@
         }
         .progress-fill {
             height: 100%;
+            /* 不加顶部半透明白高光伪元素：html2canvas 会把 rgba(255,255,255,0.3) 画成不透明白，
+               导致导出图顶部出现刺眼白条、与实时预览不一致。改用纯色横向渐变，预览与导出逐像素一致。 */
             background: linear-gradient(90deg, var(--primary-dark), var(--primary-color) 50%, var(--primary-light));
             border-radius: 12px;
             width: 0%;
             position: relative;
-        }
-        .progress-fill::after {
-            content: '';
-            position: absolute;
-            left: 0; right: 0; top: 0;
-            height: 45%;
-            border-radius: 12px 12px 0 0;
-            background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0));
         }
         .progress-labels {
             display: flex;
@@ -717,6 +711,8 @@
         .report-section-title {
             color: var(--primary-color) !important;
             font-size: 17px;
+            /* 显式加粗：html2canvas 克隆 DOM 渲染时可能丢失 <h2> 的 UA 默认粗体，导致导出后标题变细 */
+            font-weight: 700;
             margin: 0 0 15px !important;
             padding: 0 0 10px !important;
             border-bottom: none !important;
@@ -803,7 +799,7 @@
             font-size: 15px; line-height: 2; letter-spacing: 0.5px; color: #2c3e44;
         }
         .rich-view * { font-family: inherit; }
-        .rich-view h4 { color: var(--primary-color); font-size: 16px; margin: 14px 0 6px; letter-spacing: 0; }
+        .rich-view h4 { color: var(--primary-color); font-size: 16px; font-weight: 700; margin: 14px 0 6px; letter-spacing: 0; }
         .rich-view p { margin: 0 0 10px; line-height: inherit; color: inherit; }
         .rich-view ul, .rich-view ol { margin: 6px 0 10px 22px; color: inherit; line-height: inherit; }
     </style>
@@ -2193,13 +2189,10 @@
                                 });
                             if (baked !== bi) node.style.backgroundImage = baked;
                         });
-                        // 进度条：html2canvas 会放大 ::after 高光的半透明白色、以及轨道的 inset 阴影，
-                        // 导出后顶部发白、灰色轨道偏暗。克隆里去掉这两个效果，与实时预览对齐。
+                        // 进度条轨道的 inset 阴影在 html2canvas 下会被放大、导致灰轨偏暗，克隆里去掉与预览对齐。
+                        // 顶部半透明白高光已从 CSS 移除（见 .progress-fill），无需再在这里打补丁。
                         const barBg = clonedDoc.querySelector('.progress-bar-bg');
                         if (barBg) barBg.style.boxShadow = 'none';
-                        const progressFix = clonedDoc.createElement('style');
-                        progressFix.textContent = '.progress-fill::after { display: none !important; }';
-                        clonedDoc.head.appendChild(progressFix);
                     }
                 });
                 const link = document.createElement('a');
