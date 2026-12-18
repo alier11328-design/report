@@ -3,9 +3,8 @@
     const PARSEABLE_FILE_EXTENSIONS = ['.pdf'];
 
     // API base URL configuration
-    // Cloudflare Pages（本项目线上环境）：前端与 Pages Functions 同源，保持 apiBaseUrl 为 '' 即可
-    // 仅在前后端分离时（如本地前端连远程后端）才需要显式指定：
-    //   window.__API_BASE__ = 'https://classbroreport.pages.dev';
+    // Cloudflare Pages：前后端同域，保持空字符串 '' 即可（走 /api/* 同源请求）
+    // 若前端与后端分开部署，再改成后端域名，例如 'https://api.example.com'
     let apiBaseUrl = window.__API_BASE__ || '';
 
     function getApiUrl(path) {
@@ -106,39 +105,66 @@ async function loadPdfJs() {
     throw new Error('PDF 解析库加载失败，请检查网络后重试');
 }
 
-async function parsePdfClientSide(file) {
+// 无文本层页面（截图/扫描页）的逐页渲染参数：
+// 1.0 = 72dpi，1.6 约 115dpi，可保证正文小字可读；单页 JPEG 约 60-80KB，
+// 12 页合计约 840KB（base64 后约 1.1MB），远低于 Cloudflare 的请求体上限。
+const SCANNED_PAGE_SCALE = 1.6;
+const SCANNED_PAGE_QUALITY = 0.82;
+// 一个反馈周期通常 10-14 节课，留 2 节余量。
+// 调这个值时，前端 prepareFiles 的 maxImages 和 functions 里的 images.slice 要一起改。
+const MAX_PAGE_IMAGES = 16;
+
+// 把 PDF 的某一页渲染成 JPEG dataURL；失败返回 null，不影响整体解析
+async function renderPdfPageImage(pdf, pageNo, scale, quality) {
+    try {
+        const page = await pdf.getPage(pageNo);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.floor(viewport.width);
+        canvas.height = Math.floor(viewport.height);
+        const ctx = canvas.getContext('2d');
+        await page.render({ canvasContext: ctx, viewport }).promise;
+        return canvas.toDataURL('image/jpeg', quality);
+    } catch (renderErr) {
+        console.warn(`PDF 第 ${pageNo} 页渲染失败:`, renderErr);
+        return null;
+    }
+}
+
+async function parsePdfClientSide(file, options = {}) {
     try {
         const pdfjsLib = await loadPdfJs();
         const arrayBuffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-        let fullText = '';
+
+        const pageTexts = [];
         for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const textContent = await page.getTextContent();
-            const pageText = textContent.items.map(item => item.str).join(' ');
-            fullText += pageText + '\n';
+            pageTexts.push(textContent.items.map(item => item.str).join(' '));
         }
+        const fullText = pageTexts.join('\n');
 
-        // 扫描/图片型 PDF 没有文字层，必须把每一页都渲染成图片给 AI 视觉识别。
-        // 此前只渲染首页（为识别封面校名设计），会导致多页 PDF 的第 2 页起内容全部丢失、AI 按首页脑补。
-        // 上限 8 页：与接口端 images.slice(0, 8) 及 prepareFiles 的 maxImages 对齐。
-        const MAX_PDF_PAGES = 8;
+        // 文本层几乎为空的页面，说明该页是"图片/截图"（例如把系统里的课堂反馈
+        // 截图贴进 Word 再导出 PDF），文字提取拿不到内容。
+        // 这类页面必须逐页渲染成图片交给 AI 视觉识别——否则一份包含多节课材料的
+        // PDF 只会被识别到第一页，汇总出来的反馈自然又空又套话。
+        const textlessPageNos = [];
+        pageTexts.forEach((text, idx) => {
+            if (text.replace(/\s/g, '').length < 10) textlessPageNos.push(idx + 1);
+        });
+
         const pageImages = [];
-        try {
-            const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
-            for (let pageNo = 1; pageNo <= pageCount; pageNo++) {
-                const page = await pdf.getPage(pageNo);
-                const viewport = page.getViewport({ scale: 2 });
-                const canvas = document.createElement('canvas');
-                canvas.width = viewport.width;
-                canvas.height = viewport.height;
-                const ctx = canvas.getContext('2d');
-                await page.render({ canvasContext: ctx, viewport }).promise;
-                pageImages.push(canvas.toDataURL('image/jpeg', 0.9));
+        if (textlessPageNos.length > 0) {
+            const limit = Math.max(1, Number(options.maxPages) || MAX_PAGE_IMAGES);
+            for (const pageNo of textlessPageNos.slice(0, limit)) {
+                const img = await renderPdfPageImage(pdf, pageNo, SCANNED_PAGE_SCALE, SCANNED_PAGE_QUALITY);
+                if (img) pageImages.push(img);
             }
-        } catch (renderErr) {
-            // 渲染失败不影响文字提取，仅记录日志
-            console.warn('PDF 页面渲染失败:', renderErr);
+        } else {
+            // 全部页面都有文本层：信息已在文字里，仅渲染首页补校名校徽等图片信息
+            const img = await renderPdfPageImage(pdf, 1, 2, 0.9);
+            if (img) pageImages.push(img);
         }
 
         return { text: fullText, pageImages };
@@ -147,7 +173,7 @@ async function parsePdfClientSide(file) {
     }
 }
 
-async function parseFileOnServer(file) {
+async function parseFileOnServer(file, options = {}) {
     const fileSizeBytes = file.size || 0;
     const maxSizeBytes = 10 * 1024 * 1024; // 10MB for client-side parsing
     if (fileSizeBytes > maxSizeBytes) {
@@ -156,14 +182,15 @@ async function parseFileOnServer(file) {
     
     // PDF 文件在客户端解析
     if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-        return await parsePdfClientSide(file);
+        return await parsePdfClientSide(file, options);
     }
+    
     // 其他文件类型返回错误
     throw new Error('仅支持 PDF 文件解析');
 }
 
     async function prepareFiles(files, options = {}) {
-        const maxImages = options.maxImages || 8;
+        const maxImages = options.maxImages || MAX_PAGE_IMAGES;
         const maxTextFiles = options.maxTextFiles || 6;
         const imageFiles = [];
         const pdfImages = [];
@@ -183,7 +210,7 @@ async function parseFileOnServer(file) {
             if (isParseableFile(file)) {
                 if (textBlocks.length < maxTextFiles) {
                     try {
-                        const parsed = await parseFileOnServer(file);
+                        const parsed = await parseFileOnServer(file, { maxPages: maxImages });
                         const text = (parsed && parsed.text) || parsed || '';
                         if (text && text.trim()) {
                             textBlocks.push({
@@ -231,61 +258,20 @@ async function parseFileOnServer(file) {
         };
     }
 
-    // options 为可选的网络弹性参数，默认全部关闭，其它页面的调用行为保持不变：
-    //   timeoutMs    单次请求超时（毫秒），超时会抛「网络超时」错误
-    //   retries      超时 / 网络错误 / 5xx / 429 时的自动重试次数
-    //   retryDelayMs 重试间隔
-    //   onRetry      (attempt, error) => void，重试前回调，供页面更新进度提示
-    async function request(path, body, options = {}) {
-        const timeoutMs = Number(options && options.timeoutMs) || 0;
-        const retries = Math.max(0, Number(options && options.retries) || 0);
-        const retryDelayMs = Number(options && options.retryDelayMs) || 900;
-        const onRetry = typeof (options && options.onRetry) === 'function' ? options.onRetry : null;
+    async function request(path, body) {
+        const response = await fetch(getApiUrl(path), {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+        });
 
-        let lastError;
-        for (let attempt = 0; attempt <= retries; attempt++) {
-            const controller = (timeoutMs > 0 && typeof AbortController !== 'undefined')
-                ? new AbortController() : null;
-            const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
-            try {
-                const response = await fetch(getApiUrl(path), {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(body),
-                    ...(controller ? { signal: controller.signal } : {})
-                });
-
-                const payload = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    const error = new Error(payload.error || `AI 请求失败 (HTTP ${response.status})`);
-                    error.status = response.status;
-                    throw error;
-                }
-                return payload.data;
-            } catch (err) {
-                const isTimeout = err && err.name === 'AbortError';
-                const seconds = timeoutMs >= 1000
-                    ? Math.round(timeoutMs / 1000)
-                    : (timeoutMs / 1000).toFixed(1);
-                lastError = isTimeout
-                    ? new Error(`网络超时（超过 ${seconds} 秒未响应）`)
-                    : err;
-                // 业务 4xx 不重试；超时、断网、5xx/524、限流才重试
-                const status = Number(err && err.status) || 0;
-                const retryable = isTimeout || err instanceof TypeError ||
-                    status === 0 || status === 429 || status >= 500;
-                if (!retryable || attempt >= retries) throw lastError;
-                if (onRetry) {
-                    try { onRetry(attempt + 1, lastError); } catch (_) { /* 提示文案失败不影响请求 */ }
-                }
-                await new Promise(resolve => setTimeout(resolve, retryDelayMs));
-            } finally {
-                if (timer) clearTimeout(timer);
-            }
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(payload.error || 'AI 请求失败');
         }
-        throw lastError || new Error('AI 请求失败');
+        return payload.data;
     }
 
     window.aiClient = {

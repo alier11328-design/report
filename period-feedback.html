@@ -25,24 +25,44 @@
         }
 
         body {
-            background: #f5f7fb;
+            background: linear-gradient(135deg, #eef2fb 0%, #f6f7fc 46%, #fdf1f3 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 24px;
+            position: relative;
         }
+        body::before, body::after {
+            content: '';
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(90px);
+            opacity: 0.40;
+            z-index: -1;
+            pointer-events: none;
+        }
+        body::before { width: 460px; height: 460px; background: #fbd7da; top: -140px; left: -120px; }
+        body::after  { width: 420px; height: 420px; background: #dce6ff; bottom: -140px; right: -100px; }
         .app {
             width: 100%;
             max-width: 1500px;
-            background: white;
-            border-radius: 32px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+            background: rgba(255,255,255,0.97);
+            border: 1px solid rgba(255,255,255,0.9);
+            border-radius: 28px;
+            box-shadow: 0 30px 70px rgba(30,41,59,0.13), 0 4px 16px rgba(30,41,59,0.05);
             overflow: hidden;
             min-height: 700px;
             height: 90vh;
             display: flex;
             flex-direction: column;
+            position: relative;
+        }
+        .app::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; height: 4px;
+            background: linear-gradient(90deg, var(--primary-light), var(--primary-color) 50%, var(--primary-dark));
+            z-index: 5;
         }
         .split-layout {
             display: grid;
@@ -51,14 +71,14 @@
             min-height: 0;
         }
         .editor-pane {
-            background: #fafbfc;
-            border-right: 1px solid #eef2f6;
+            background: linear-gradient(180deg, #ffffff 0%, rgba(var(--primary-rgb),0.045) 100%);
+            border-right: 1px solid rgba(var(--primary-rgb),0.12);
             padding: 28px 24px;
             overflow-y: auto;
             height: 100%;
         }
         .preview-pane {
-            background: #f2f4f8;
+            background: linear-gradient(160deg, #f3f5fa 0%, #f8f9fc 55%, rgba(var(--primary-rgb),0.05) 100%);
             padding: 24px;
             overflow-y: auto;
             height: 100%;
@@ -74,12 +94,18 @@
 
         .form-section-title {
             font-weight: 700;
-            font-size: 18px;
+            font-size: 17px;
             margin: 24px 0 16px;
             color: #1e293b;
-            border-left: 5px solid var(--primary-color);
-            padding-left: 14px;
+            padding: 9px 14px;
+            border-radius: 10px;
+            background: linear-gradient(90deg, rgba(var(--primary-rgb),0.12), rgba(var(--primary-rgb),0.01));
+            border-left: 4px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
+        .form-section-title i { color: var(--primary-color); }
         .form-group {
             margin-bottom: 18px;
         }
@@ -106,49 +132,63 @@
         }
         .btn {
             background: white;
-            border: 1px solid #cbd5e1;
+            border: 1px solid #dbe2ea;
             padding: 10px 18px;
             border-radius: 40px;
             font-weight: 600;
             font-size: 13px;
             cursor: pointer;
-            transition: 0.2s;
+            transition: all 0.2s ease;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            box-shadow: 0 2px 5px rgba(30,41,59,0.04);
         }
+        .btn:hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgba(30,41,59,0.10); border-color: #c7d0db; }
+        .btn:active { transform: translateY(0); }
         .btn-primary {
-            background: var(--primary-color);
-            border-color: var(--primary-color);
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-color) 55%, var(--primary-dark));
+            border-color: transparent;
             color: white;
+            box-shadow: 0 4px 12px rgba(var(--primary-rgb), 0.28);
         }
         .btn-primary:hover {
-            background: var(--primary-color);
-            filter: brightness(0.85);
+            filter: brightness(1.04);
+            box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.38);
         }
         .btn-block { width: 100%; justify-content: center; }
         .btn-sm { padding: 6px 12px; font-size: 12px; }
 
         .paste-area {
-            border: 2px dashed var(--primary-color);
-            border-radius: 20px;
-            padding: 16px;
-            text-align: center;
-            background: var(--primary-bg-soft);
-            margin-bottom: 12px;
+            border: 1.5px dashed rgba(var(--primary-rgb), 0.55);
+            border-radius: 12px;
+            padding: 7px 11px;
+            text-align: left;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.07), rgba(var(--primary-rgb),0.02));
+            margin-bottom: 6px;
             cursor: pointer;
-            transition: 0.2s;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 2px 8px;
         }
         .paste-area:hover {
-            background: var(--primary-bg-hover);
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.13), rgba(var(--primary-rgb),0.05));
+            border-color: var(--primary-color);
+            box-shadow: 0 3px 10px rgba(var(--primary-rgb), 0.10);
         }
-        .paste-area i { font-size: 28px; color: var(--primary-color); margin-bottom: 6px; }
+        .paste-area i { font-size: 16px; color: var(--primary-color); margin: 0; }
+        .paste-area p { margin: 0; font-size: 12px; line-height: 1.45; }
+        .paste-area p:nth-of-type(2) { color: #64748b; flex-basis: 100%; }
+        .paste-area .file-list,
+        .paste-area .status-tip { flex-basis: 100%; }
         .file-list {
-            margin-top: 12px;
+            margin-top: 2px;
             text-align: left;
-            max-height: 100px;
+            max-height: 80px;
             overflow-y: auto;
-            font-size: 13px;
+            font-size: 12px;
         }
         .file-item {
             display: flex;
@@ -179,7 +219,7 @@
             overflow: hidden;
         }
         .editable-table th {
-            background: #1e293b;
+            background: linear-gradient(135deg, #2b3a4d, #1e293b);
             color: white;
             padding: 8px 4px;
         }
@@ -220,8 +260,8 @@
             max-width: 1000px;
             margin: 0 auto;
             background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 20px rgba(0,0,0,0.08);
+            border-radius: 18px;
+            box-shadow: 0 18px 46px rgba(30,41,59,0.13), 0 2px 8px rgba(30,41,59,0.05);
             padding: 30px;
             position: relative;
         }
@@ -240,27 +280,45 @@
             z-index: 2;
         }
         .report-header {
-            background: var(--primary-color);
-            padding: 25px;
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary-color) 52%, var(--primary-light));
+            padding: 30px 25px;
             margin: -30px -30px 30px -30px;
-            border-radius: 12px 12px 0 0;
+            border-radius: 18px 18px 0 0;
             text-align: center;
             color: white;
+            position: relative;
+            overflow: hidden;
         }
+        .report-header::before, .report-header::after {
+            content: '';
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.10);
+            pointer-events: none;
+        }
+        .report-header::before { width: 240px; height: 240px; top: -120px; right: -50px; }
+        .report-header::after  { width: 150px; height: 150px; bottom: -95px; left: 8%; }
+        .report-header h1, .order-badge { position: relative; z-index: 2; }
         .report-header h1 {
             color: white;
             font-size: 32px;
-            margin-bottom: 10px;
+            margin-bottom: 12px;
             font-weight: 700;
             letter-spacing: 1px;
+            text-shadow: 0 2px 6px rgba(0,0,0,0.12);
         }
         .order-badge {
-            color: rgba(255,255,255,0.9);
+            display: inline-block;
+            color: white;
+            background: rgba(255,255,255,0.16);
+            border: 1px solid rgba(255,255,255,0.3);
             font-size: 14px;
             font-weight: 500;
             word-break: break-word;
             max-width: 90%;
             margin: 0 auto;
+            padding: 5px 18px;
+            border-radius: 40px;
         }
 
         .info-grid {
@@ -271,15 +329,16 @@
         }
         .info-tile {
             flex: 1 1 290px;
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 18px 20px;
             border-left: 4px solid var(--primary-color);
-            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
-            background: #fff;
-            transition: transform 0.2s;
+            box-shadow: 0 5px 16px rgba(30,41,59,0.06);
+            background: linear-gradient(135deg, #ffffff, rgba(var(--primary-rgb),0.05));
+            transition: transform 0.2s, box-shadow 0.2s;
         }
         .info-tile:hover {
             transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(30,41,59,0.10);
         }
         .info-tile h3 {
             color: var(--primary-color);
@@ -289,6 +348,16 @@
             align-items: center;
             gap: 10px;
         }
+        .info-tile h3 i, .info-tile1 h3 i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            font-size: 15px;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.16), rgba(var(--primary-rgb),0.05));
+        }
         .info-tile p {
             font-size: 20px;
             font-weight: 600;
@@ -297,15 +366,16 @@
         }
         .info-tile1 {
             flex: 1 1 280px;
-            border-radius: 8px;
+            border-radius: 12px;
             padding: 18px 20px;
             border-left: 4px solid var(--primary-color);
-            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
-            background: #fff;
-            transition: transform 0.2s;
+            box-shadow: 0 5px 16px rgba(30,41,59,0.06);
+            background: linear-gradient(135deg, #ffffff, rgba(var(--primary-rgb),0.05));
+            transition: transform 0.2s, box-shadow 0.2s;
         }
         .info-tile1:hover {
             transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(30,41,59,0.10);
         }
         .info-tile1 h3 {
             color: var(--primary-color);
@@ -324,6 +394,7 @@
         .hours-highlight p {
             font-size: 26px;
             color: var(--primary-color);
+            font-weight: 700;
         }
 
         .progress-wrap {
@@ -331,16 +402,26 @@
         }
         .progress-bar-bg {
             height: 24px;
-            background: #e9ecef;
+            background: linear-gradient(90deg, #eceff4, #e4e8ef);
             border-radius: 12px;
             overflow: hidden;
             margin-bottom: 10px;
+            box-shadow: inset 0 1px 3px rgba(30,41,59,0.06);
         }
         .progress-fill {
             height: 100%;
-            background: linear-gradient(90deg, var(--primary-color), var(--primary-light));
+            background: linear-gradient(90deg, var(--primary-dark), var(--primary-color) 50%, var(--primary-light));
             border-radius: 12px;
             width: 0%;
+            position: relative;
+        }
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            left: 0; right: 0; top: 0;
+            height: 45%;
+            border-radius: 12px 12px 0 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.3), rgba(255,255,255,0));
         }
         .progress-labels {
             display: flex;
@@ -356,7 +437,7 @@
             box-shadow: 0 0 8px rgba(0,0,0,0.03);
         }
         .schedule-table th {
-            background: var(--primary-color);
+            background: linear-gradient(120deg, var(--primary-dark), var(--primary-color) 55%, var(--primary-light));
             color: white;
             text-align: center;
             padding: 14px 10px;
@@ -373,6 +454,20 @@
         .schedule-table tr:hover {
             background: rgba(var(--primary-rgb), 0.04);
         }
+        /* 作业提交 / 考勤 徽章（预览区与编辑区共用） */
+        .lesson-mark {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 30px; padding: 3px 10px; border-radius: 20px;
+            font-size: 15px; font-weight: 700; line-height: 1.3; white-space: nowrap;
+        }
+        .lesson-mark.hw-yes { color: #16a34a; background: #e8f7ee; }
+        .lesson-mark.hw-no  { color: #dc2626; background: #fdecec; font-size: 18px; }
+        .lesson-mark.hw-none{ color: #94a3b8; background: #f1f5f9; font-size: 12px; }
+        .lesson-mark.att-ok { color: #16a34a; background: #e8f7ee; font-size: 12px; }
+        .lesson-mark.att-bad{ color: #d97706; background: #fef3e2; font-size: 12px; }
+        /* 编辑区表格里的徽章缩小一号 */
+        .editable-table .lesson-mark { font-size: 12px; min-width: 24px; padding: 2px 8px; }
+        .editable-table .lesson-mark.hw-no { font-size: 14px; }
 
         .feedback-block {
             margin-top: 40px;
@@ -398,7 +493,8 @@
         .footer-note {
             margin-top: 40px;
             padding-top: 20px;
-            border-top: 1px solid #eee;
+            border-top: 1px solid transparent;
+            border-image: linear-gradient(90deg, transparent, rgba(var(--primary-rgb),0.35), transparent) 1;
             text-align: center;
             color: #7f8c8d;
             font-size: 13px;
@@ -418,9 +514,9 @@
             text-decoration: none;
         }
         .status-tip {
-            font-size: 13px;
+            font-size: 12px;
             color: var(--primary-color);
-            margin: 5px 0;
+            margin: 2px 0 0;
         }
 
         .theme-row {
@@ -428,11 +524,12 @@
             align-items: center;
             justify-content: flex-start;
             gap: 16px;
-            margin-bottom: 20px;
-            background: #ffffffcc;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #ffffffee, rgba(var(--primary-rgb),0.04));
             padding: 8px 12px;
             border-radius: 28px;
-            border: 1px solid #eef2f6;
+            border: 1px solid rgba(var(--primary-rgb),0.10);
+            box-shadow: 0 2px 8px rgba(30,41,59,0.04);
         }
         .theme-label {
             font-weight: 600;
@@ -461,13 +558,159 @@
             font-size: 13px;
         }
         .theme-badge.active {
-            background: var(--primary-color);
-            border-color: var(--primary-color);
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-color) 60%, var(--primary-dark));
+            border-color: transparent;
             color: white;
+            box-shadow: 0 3px 9px rgba(var(--primary-rgb),0.28);
         }
         .theme-badge:not(.active):hover {
             background: #e9eef3;
         }
+
+        /* ===== 富文本编辑器 ===== */
+        .rich-toolbar {
+            display: flex; flex-wrap: wrap; gap: 4px; align-items: center;
+            padding: 6px;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.08), #f8fafc);
+            border: 1.5px solid rgba(var(--primary-rgb),0.24);
+            border-bottom: none; border-radius: 12px 12px 0 0;
+        }
+        .rich-toolbar button {
+            border: 1px solid transparent; background: white; border-radius: 6px;
+            padding: 4px 8px; font-size: 13px; cursor: pointer; color: #334155;
+            min-width: 28px; height: 28px;
+        }
+        .rich-toolbar button:hover { background: var(--primary-bg-hover); }
+        .rich-toolbar button.active { background: var(--primary-color); color: white; }
+        .rich-toolbar .rt-sep { width: 1px; height: 20px; background: #cbd5e1; margin: 0 2px; }
+        .rich-toolbar select, .rich-toolbar input[type=color] {
+            border: 1px solid #e2e8f0; border-radius: 6px; height: 28px;
+            font-size: 13px; background: white; padding: 0 4px; cursor: pointer;
+        }
+        .rich-editor {
+            width: 100%; min-height: 150px; max-height: 340px; overflow-y: auto;
+            padding: 12px 14px; border: 1.5px solid #e2e8f0; border-radius: 0 0 12px 12px;
+            font-size: 14px; line-height: 1.7; background: white; outline: none;
+        }
+        .rich-editor:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.08); }
+        .rich-editor h4 { font-size: 16px; font-weight: 700; margin: 10px 0 6px; color: #1e293b; }
+        .rich-editor p { margin: 0 0 8px; }
+        .rich-editor:empty:before { content: attr(data-placeholder); color: #94a3b8; }
+
+        /* ===== 学生表现编辑 ===== */
+        .inline-form { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .inline-form label { font-size: 13px; font-weight: 600; color: #475569; }
+        .inline-form input[type=number] {
+            padding: 7px 9px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+            font-size: 13px; width: 74px; text-align: center;
+        }
+        .inline-form input[type=text] {
+            padding: 7px 10px; border: 1.5px solid #e2e8f0; border-radius: 8px;
+            font-size: 13px; flex: 1; min-width: 140px;
+        }
+        .inline-form input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary-color); }
+
+        /* ===== 考核项编辑表格 ===== */
+        .assess-edit-table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; border-radius: 10px; overflow: hidden; }
+        .assess-edit-table th { background: linear-gradient(135deg, #2b3a4d, #1e293b); color: white; padding: 6px 3px; font-size: 11px; white-space: nowrap; }
+        .assess-edit-table td { padding: 4px 2px; border-bottom: 1px solid #eef2f6; text-align: center; }
+        .assess-edit-table input, .assess-edit-table select {
+            width: 100%; padding: 4px; border: 1px solid #d1d9e0; border-radius: 5px;
+            font-size: 11px; text-align: center;
+        }
+        .assess-edit-table input.txt { text-align: left; }
+
+        /* ===== 预览：学生表现（KPI 数据卡，区别于报告信息卡） ===== */
+        .perf-grid { display: flex; flex-wrap: wrap; gap: 16px; margin: 18px 0 6px; }
+        .perf-card {
+            position: relative; flex: 1 1 200px; overflow: hidden;
+            border-radius: 16px; padding: 16px 18px 18px;
+            border: 1px solid rgba(var(--primary-rgb),0.14);
+            background: linear-gradient(155deg, #ffffff 0%, rgba(var(--primary-rgb),0.09) 100%);
+            box-shadow: 0 6px 18px rgba(var(--primary-rgb),0.10);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        /* 右下柔光斑：用真实元素而非伪元素，保证 html2canvas 导出一致 */
+        .perf-glow {
+            position: absolute; right: -32px; bottom: -46px;
+            width: 120px; height: 120px; border-radius: 50%;
+            background: radial-gradient(circle, rgba(var(--primary-rgb),0.10), rgba(var(--primary-rgb),0) 70%);
+        }
+        .perf-card:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(var(--primary-rgb),0.16); }
+        .perf-card h4 { position: relative; z-index: 2; color: #64748b; font-size: 13px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; letter-spacing: .3px; }
+        .perf-card h4 i {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 30px; height: 30px; border-radius: 9px; font-size: 14px; color: #fff;
+            background: linear-gradient(135deg, var(--primary-light), var(--primary-color));
+            box-shadow: 0 3px 8px rgba(var(--primary-rgb),0.25);
+        }
+        .perf-card .perf-value { position: relative; z-index: 2; font-size: 28px; font-weight: 800; color: var(--primary-color); letter-spacing: -0.5px; }
+        .perf-card .perf-value.perf-attendance { font-size: 20px; font-weight: 700; color: var(--primary-color); line-height: 1.4; margin-top: 2px; letter-spacing: 0; }
+        /* 三个 KPI 用相近但不同的强调色，避免单调又不破坏红色主色 */
+        .perf-card:nth-child(1) h4 i { background: linear-gradient(135deg, #e8797f, #c2333b); }
+        .perf-card:nth-child(2) h4 i { background: linear-gradient(135deg, #e0a24a, #c9762f); box-shadow: 0 3px 8px rgba(201,118,47,0.28); }
+        .perf-card:nth-child(3) h4 i { background: linear-gradient(135deg, #7b8fd6, #5566ad); box-shadow: 0 3px 8px rgba(85,102,173,0.28); }
+        .perf-card:nth-child(2) .perf-value { color: #b9682a; }
+        .perf-card:nth-child(3) .perf-value { color: #4f5fa8; }
+        .perf-card .perf-note { font-size: 13px; color: #475569; margin-top: 6px; line-height: 1.6; }
+
+        /* 报告板块标题：渐变下划线 */
+        .report-section-title {
+            color: var(--primary-color) !important;
+            font-size: 17px;
+            margin: 0 0 15px !important;
+            padding: 0 0 10px !important;
+            border-bottom: none !important;
+            position: relative;
+            display: flex;
+            width: fit-content;
+            align-items: center;
+            gap: 9px;
+        }
+        .report-section-title::after {
+            content: '';
+            position: absolute;
+            left: 0; bottom: 0;
+            width: 100%; height: 3px;
+            border-radius: 3px;
+            background: linear-gradient(90deg, var(--primary-color), rgba(var(--primary-rgb),0.05));
+        }
+        .report-section-title i {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 28px; height: 28px; border-radius: 8px; font-size: 15px;
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.16), rgba(var(--primary-rgb),0.04));
+        }
+
+        /* ===== 预览：考核项进度 ===== */
+        .earned-total {
+            display: inline-block; color: var(--primary-color);
+            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.14), rgba(var(--primary-rgb),0.04));
+            border: 1px solid rgba(var(--primary-rgb),0.18);
+            font-weight: 700; padding: 7px 16px; border-radius: 24px; margin: 4px 0 14px; font-size: 14px;
+            box-shadow: 0 2px 8px rgba(var(--primary-rgb),0.08);
+        }
+        .assessment-card {
+            border: 1px solid rgba(var(--primary-rgb),0.12); border-radius: 12px; padding: 11px 15px; margin-bottom: 10px;
+            background: linear-gradient(135deg, #ffffff, rgba(var(--primary-rgb),0.035));
+            box-shadow: 0 3px 10px rgba(30,41,59,0.04);
+            transition: box-shadow 0.2s, transform 0.2s;
+        }
+        .assessment-card:hover { box-shadow: 0 7px 16px rgba(30,41,59,0.08); transform: translateX(2px); }
+        .assessment-card .ac-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ac-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+        .ac-status.done { background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #4f46e5; }
+        .ac-status.ongoing { background: linear-gradient(135deg, #fef9c3, #fef3c7); color: #b45309; }
+        .ac-status.locked { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #64748b; }
+        .ac-name { font-weight: 700; color: #1e293b; font-size: 14px; }
+        .ac-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12px; color: #64748b; }
+        .ac-meta b { color: #334155; font-weight: 600; }
+        .ac-score { color: var(--primary-color); font-weight: 600; }
+        .ac-score.missing { color: #94a3b8; font-weight: 400; }
+
+        /* ===== 预览：讲师反馈富文本 ===== */
+        .rich-view h4 { color: var(--primary-color); font-size: 16px; margin: 14px 0 6px; }
+        .rich-view p { margin: 0 0 8px; line-height: 1.8; color: #2c3e44; }
+        .rich-view ul, .rich-view ol { margin: 6px 0 10px 22px; color: #2c3e44; line-height: 1.8; }
     </style>
 </head>
 <body>
@@ -478,17 +721,19 @@
         "use strict";
 
         let scheduleData = [];
+        let lessonRecords = [];        // 学生表现识别出的逐课记录（课次/日期/作业/考勤），用于回显到排课表
         let scheduleImages = [];
-        let feedbackImages = [];
+        let feedbackImages = [];       // 学生表现+讲师反馈识别区
+        let assessmentImages = [];     // 考核项进度识别区
+        let basicImages = [];          // 报告基本信息识别区
         let scheduleListUrls = [];
         let feedbackListUrls = [];
+        let assessmentListUrls = [];
+        let basicListUrls = [];
+        let assessmentData = [];       // [{status,weight,name,taskType,ddl,score,fileCount}]
+
         let lastHoveredPasteArea = 'schedule';
         let currentTheme = 'red';
-        // 状态提示的版本号：识别开始后自增，让「已添加文件」的延时清空失效，
-        // 否则它会在 1.8~3 秒后把正在显示的网络进度 / 错误信息一起擦掉，看起来像「点了没反应」。
-        const aiStatusToken = { schedule: 0, feedback: 0 };
-        // 线上 Pages 经 CF 边缘访问火山偶发 100s+ 超时，识别请求统一带超时 + 一次自动重试。
-        const AI_REQUEST_OPTIONS = { timeoutMs: 50000, retries: 1, retryDelayMs: 900 };
         
         let currentWatermark = 'w1';
         let currentCopyright = 'c1';
@@ -595,6 +840,7 @@
             document.getElementById('app').innerHTML = renderEditorLayout();
             bindEditorEvents();
             renderScheduleTable();
+            renderAssessmentTable();
             renderPreview();
             setupPasteAndUpload();
             renderFileLists();
@@ -637,7 +883,10 @@
                             </div>
                         </div>
 
-                        <h3 style="font-size:22px; margin-bottom:20px;"><i class="fas fa-pen-alt" style="color:var(--primary-color);"></i> 填写报告信息</h3>
+                        <h3 style="font-size:21px; margin:8px 0 20px; display:flex; align-items:center; gap:10px;">
+                            <i class="fas fa-pen-alt" style="display:inline-flex; align-items:center; justify-content:center; width:36px; height:36px; border-radius:11px; font-size:17px; color:white; background:linear-gradient(135deg, var(--primary-light), var(--primary-color) 60%, var(--primary-dark)); box-shadow:0 4px 10px rgba(var(--primary-rgb),0.28);"></i>
+                            填写报告信息
+                        </h3>
 
                         <div class="form-group">
                             <label>📌 辅导类型</label>
@@ -648,6 +897,20 @@
                                 <option value="unlimited">包课辅导（不限课时）</option>
                             </select>
                         </div>
+
+                        <div class="paste-area" id="basicPasteArea">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><b>🪪 上传基本信息截图 / PDF</b></p>
+                            <p>自动识别姓名、订单号、课程、讲师、已消耗与总课时</p>
+                            <input type="file" id="basicImageUpload" accept="image/*,.pdf" multiple style="display:none;">
+                            <div id="basicFileList" class="file-list"></div>
+                            <div id="basicAiStatus" class="status-tip"></div>
+                        </div>
+                        <div style="display:flex; gap:10px; margin:6px 0 8px;">
+                            <button class="btn btn-primary" id="aiBasicRecognizeBtn"><i class="fas fa-robot"></i> AI 识别基本信息</button>
+                            <button class="btn" id="clearBasicImagesBtn" disabled><i class="fas fa-times"></i> 清除文件</button>
+                        </div>
+
                         <div class="form-group">
                             <label>👤 学生姓名</label>
                             <input type="text" id="studentNameInp" value="" placeholder="例如：黄奔涵">
@@ -675,18 +938,46 @@
                             </div>
                         </div>
 
-                        <div class="form-section-title"><i class="fas fa-calendar-alt"></i> 排课记录</div>
+                        <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-tasks"></i> 考核项进度</div>
+                        <div class="paste-area" id="assessmentPasteArea">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><b>📝 粘贴图片 / 上传文件</b></p>
+                            <p>支持图片、PDF，AI 识别考核项名称、权重、DDL、分数</p>
+                            <input type="file" id="assessmentImageUpload" accept="image/*,.pdf,.txt,.md,.json,.csv" multiple style="display:none;">
+                            <div id="assessmentFileList" class="file-list"></div>
+                            <div id="assessmentAiStatus" class="status-tip"></div>
+                        </div>
+                        <div style="display:flex; gap:10px; margin:6px 0 8px;">
+                            <button class="btn btn-primary" id="aiAssessmentRecognizeBtn"><i class="fas fa-robot"></i> AI 识别</button>
+                            <button class="btn" id="clearAssessmentImagesBtn" disabled><i class="fas fa-times"></i> 清除文件</button>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; margin:12px 0 6px;">
+                            <span style="font-weight:600;">📋 考核项列表 <span style="font-size:12px; color:#64748b; font-weight:400;" id="earnedTotalLabel"></span></span>
+                            <div>
+                                <button class="btn btn-sm" id="addAssessmentBtn"><i class="fas fa-plus"></i> 添加</button>
+                                <button class="btn btn-sm" id="clearAssessmentBtn"><i class="fas fa-trash"></i> 清空</button>
+                            </div>
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table class="assess-edit-table" id="assessmentTable">
+                                <thead><tr><th>状态</th><th>权重</th><th>名称</th><th>DDL</th><th>分数</th><th>文件数</th><th></th></tr></thead>
+                                <tbody id="assessmentBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-calendar-alt"></i> 排课记录</div>
 
                         <div class="paste-area" id="schedulePasteArea">
                             <i class="fas fa-cloud-upload-alt"></i>
-                            <p style="font-weight:600; margin:5px 0;">📋 粘贴图片 / 上传PDF</p>
-                            <p style="font-size:13px; color:#64748b;">支持图片、PDF文件，AI 将自动识别排课表格</p>
+                            <p><b>📋 粘贴图片 / 上传PDF</b></p>
+                            <p>支持图片、PDF，AI 将自动识别排课表格</p>
                             <input type="file" id="scheduleImageUpload" accept="image/*,.pdf" multiple style="display:none;">
                             <div id="scheduleFileList" class="file-list"></div>
                             <div id="scheduleAiStatus" class="status-tip"></div>
                         </div>
 
-                        <div style="display:flex; gap:10px; margin:10px 0;">
+                        <div style="display:flex; gap:10px; margin:6px 0 8px;">
                             <button class="btn btn-primary" id="aiScheduleRecognizeBtn"><i class="fas fa-robot"></i> AI 识别排课</button>
                             <button class="btn" id="clearScheduleImagesBtn" disabled><i class="fas fa-times"></i> 清除文件</button>
                         </div>
@@ -699,32 +990,71 @@
                             </div>
                         </div>
                         <table class="editable-table" id="scheduleTable">
-                            <thead><tr><th>课程</th><th>开始时间</th><th>结束时间</th><th>时长</th><th></th></tr></thead>
+                            <thead><tr><th>课程</th><th>开始时间</th><th>结束时间</th><th>时长</th><th>作业提交</th><th>考勤</th><th></th></tr></thead>
                             <tbody id="tableBody"></tbody>
                         </table>
 
-                        <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-comment-dots"></i> 学习反馈</div>
-
+                        <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-chart-bar"></i> 学生表现</div>
                         <div class="paste-area" id="feedbackPasteArea">
                             <i class="fas fa-cloud-upload-alt"></i>
-                            <p style="font-weight:600; margin:5px 0;">📝 粘贴图片 / 上传PDF</p>
-                            <p style="font-size:13px; color:#64748b;">支持图片、PDF文件，AI 将自动识别并填充下方四个反馈字段</p>
-                            <input type="file" id="feedbackImageUpload" accept="image/*,.pdf" multiple style="display:none;">
+                            <p><b>📝 粘贴图片 / 上传文件</b></p>
+                            <p>支持图片、PDF，AI 识别作业、出勤与讲师反馈</p>
+                            <input type="file" id="feedbackImageUpload" accept="image/*,.pdf,.txt,.md,.json,.csv" multiple style="display:none;">
                             <div id="feedbackFileList" class="file-list"></div>
                             <div id="feedbackAiStatus" class="status-tip"></div>
                         </div>
-
-                        <div style="display:flex; gap:10px; margin:10px 0;">
-                            <button class="btn btn-primary" id="aiFeedbackRecognizeBtn"><i class="fas fa-robot"></i> AI 识别反馈</button>
+                        <div style="display:flex; gap:10px; margin:6px 0 8px;">
+                            <button class="btn btn-primary" id="aiFeedbackRecognizeBtn"><i class="fas fa-robot"></i> AI 识别</button>
                             <button class="btn" id="clearFeedbackImagesBtn" disabled><i class="fas fa-times"></i> 清除文件</button>
                         </div>
 
-                        ${renderFeedbackField('performance', '💬 平时课堂表现', '')}
-                        ${renderFeedbackField('progress', '📈 当前辅导进度', '')}
-                        ${renderFeedbackField('mastery', '🎯 课程掌握情况', '')}
-                        ${renderFeedbackField('suggestion', '💡 后续学习建议', '')}
+                        <div class="inline-form">
+                            <label>📚 作业完成</label>
+                            <input type="number" id="hwDoneInp" min="0" placeholder="已完成" value="0">
+                            <span style="color:#64748b;">/</span>
+                            <input type="number" id="hwTotalInp" min="0" placeholder="总次数" value="0">
+                        </div>
+                        <div class="inline-form">
+                            <label>🎯 平均正确率</label>
+                            <input type="number" id="accuracyInp" min="0" max="100" placeholder="0-100" value="0">
+                            <span style="color:#64748b;">%</span>
+                        </div>
+                        <div class="inline-form" style="align-items:flex-start;">
+                            <label style="padding-top:6px;">📅 出勤情况</label>
+                            <div style="flex:1;">
+                                <label style="font-weight:400; display:flex; align-items:center; gap:6px; margin-bottom:6px;">
+                                    <input type="checkbox" id="attendanceNormalChk" checked>
+                                    <span>全部按时出勤（无迟到/旷课/改约）</span>
+                                </label>
+                                <input type="text" id="attendanceDetailInp" placeholder="不勾选时填写，例如：迟到1次，旷课1次，临时改约2次" disabled>
+                            </div>
+                        </div>
 
-                        <button class="btn btn-primary btn-block" id="refreshPreviewBtn" style="margin-top:20px;"><i class="fas fa-sync-alt"></i> 刷新预览</button>
+                        <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-comment-dots"></i> 讲师反馈</div>
+                        <div class="rich-toolbar" id="feedbackToolbar">
+                            <select id="richFormatSel" title="标题/正文">
+                                <option value="p">正文</option>
+                                <option value="h4">标题</option>
+                            </select>
+                            <span class="rt-sep"></span>
+                            <button type="button" data-cmd="bold" title="加粗"><i class="fas fa-bold"></i></button>
+                            <button type="button" data-cmd="italic" title="斜体"><i class="fas fa-italic"></i></button>
+                            <button type="button" data-cmd="underline" title="下划线"><i class="fas fa-underline"></i></button>
+                            <span class="rt-sep"></span>
+                            <button type="button" data-cmd="insertUnorderedList" title="无序列表"><i class="fas fa-list-ul"></i></button>
+                            <button type="button" data-cmd="insertOrderedList" title="有序列表"><i class="fas fa-list-ol"></i></button>
+                            <span class="rt-sep"></span>
+                            <input type="color" id="richColorInput" value="#BF2A32" title="字体颜色">
+                            <button type="button" id="richColorClear" title="默认颜色"><i class="fas fa-eraser"></i></button>
+                        </div>
+                        <div class="rich-editor" id="feedbackRichEditor" contenteditable="true" data-placeholder="输入讲师反馈，或通过上方 AI 识别填充；可选中文字后设置加粗、颜色、标题"></div>
+                        <div style="display:flex; gap:8px; margin:8px 0 4px;">
+                            <button class="btn btn-sm" id="polishFeedbackBtn"><i class="fas fa-magic"></i> 润色</button>
+                            <button class="btn btn-sm" id="generateFeedbackBtn"><i class="fas fa-wand-magic-sparkles"></i> 自动生成</button>
+                        </div>
+                        <div id="feedbackToolStatus" class="status-tip" style="min-height:18px;"></div>
+
+                        <button class="btn btn-primary btn-block" id="refreshPreviewBtn" style="margin-top:12px;"><i class="fas fa-sync-alt"></i> 刷新预览</button>
                     </div>
 
                     <div class="preview-pane">
@@ -762,15 +1092,37 @@
             setCopyright(this.getAttribute('data-copyright'));
         }
 
-        function renderFeedbackField(fieldKey, label, value) {
-            return `
-                <div class="feedback-item-wrapper">
-                    <div class="feedback-header" style="display:flex; justify-content:space-between; margin-bottom:6px;">
-                        <label style="font-weight:600; font-size:14px;">${label}</label>
-                    </div>
-                    <textarea id="${fieldKey}Text" placeholder="输入或通过上方AI识别填充">${escapeHtml(value)}</textarea>
-                </div>
-            `;
+        function computeEarnedTotal() {
+            let sum = 0;
+            assessmentData.forEach(it => {
+                const score = parseFloat(it.score);
+                if (!Number.isFinite(score)) return;
+                const w = parseFloat(String(it.weight || '').replace('%', ''));
+                if (!Number.isFinite(w)) return;
+                sum += score * (w / 100);
+            });
+            return Math.round(sum * 100) / 100;
+        }
+
+        function renderAssessmentTable() {
+            const tbody = document.getElementById('assessmentBody');
+            if (!tbody) return;
+            let html = '';
+            assessmentData.forEach((it, idx) => {
+                const statusOpts = ['已完成', '进行中', '锁定中'].map(s => `<option value="${s}" ${it.status === s ? 'selected' : ''}>${s}</option>`).join('');
+                html += `<tr>
+                    <td><select data-idx="${idx}" data-field="status">${statusOpts}</select></td>
+                    <td><input type="text" value="${escapeHtml(it.weight||'')}" data-idx="${idx}" data-field="weight" placeholder="15%"></td>
+                    <td><input type="text" class="txt" value="${escapeHtml(it.name||'')}" data-idx="${idx}" data-field="name" placeholder="考核项名称"></td>
+                    <td><input type="text" class="txt" value="${escapeHtml(it.ddl||'')}" data-idx="${idx}" data-field="ddl" placeholder="2026-09-09 (week6)"></td>
+                    <td><input type="text" value="${escapeHtml(it.score||'')}" data-idx="${idx}" data-field="score" placeholder="分数/留空"></td>
+                    <td><input type="number" min="0" value="${it.fileCount||0}" data-idx="${idx}" data-field="fileCount"></td>
+                    <td><span class="delete-row" data-idx="${idx}"><i class="fas fa-times-circle"></i></span></td>
+                </tr>`;
+            });
+            tbody.innerHTML = html || '<tr><td colspan="7" style="padding:12px;text-align:center; color:#94a3b8;">暂无考核项，可手动添加或AI识别</td></tr>';
+            const label = document.getElementById('earnedTotalLabel');
+            if (label) label.textContent = assessmentData.length ? `· 当前已获得总分 ${computeEarnedTotal()}` : '';
         }
 
         function toggleTotalHoursField() {
@@ -801,53 +1153,37 @@
             return (file.type || '').startsWith('image/');
         }
 
+        function renderOneFileList(type, files, containerId, clearBtnId, urlBucket) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            revokeUrls(urlBucket);
+            if (files.length === 0) {
+                container.innerHTML = '';
+                const btn = document.getElementById(clearBtnId);
+                if (btn) btn.disabled = true;
+                return;
+            }
+            let html = '';
+            files.forEach((file, idx) => {
+                const icon = getFileIcon(file);
+                let url = null;
+                if (isImageFile(file)) {
+                    url = URL.createObjectURL(file);
+                    urlBucket.push(url);
+                }
+                const clickable = isImageFile(file) ? `class="preview-img" data-url="${url}"` : '';
+                html += `<div class="file-item"><i class="${icon}"></i><span ${clickable}>${escapeHtml(file.name)} (${formatFileSize(file.size)})</span><i class="fas fa-times" style="cursor:pointer;" data-type="${type}" data-idx="${idx}"></i></div>`;
+            });
+            container.innerHTML = html;
+            const btn = document.getElementById(clearBtnId);
+            if (btn) btn.disabled = false;
+        }
+
         function renderFileLists() {
-            const scheduleContainer = document.getElementById('scheduleFileList');
-            const scheduleFiles = scheduleImages;
-            if (scheduleContainer) {
-                revokeUrls(scheduleListUrls);
-                if (scheduleFiles.length === 0) {
-                    scheduleContainer.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:8px;">暂无文件</div>';
-                    document.getElementById('clearScheduleImagesBtn').disabled = true;
-                } else {
-                    let html = '';
-                    scheduleFiles.forEach((file, idx) => {
-                        const icon = getFileIcon(file);
-                        let url = null;
-                        if (isImageFile(file)) {
-                            url = URL.createObjectURL(file);
-                            scheduleListUrls.push(url);
-                        }
-                        const clickable = isImageFile(file) ? `class="preview-img" data-url="${url}"` : '';
-                        html += `<div class="file-item"><i class="${icon}"></i><span ${clickable}>${escapeHtml(file.name)} (${formatFileSize(file.size)})</span><i class="fas fa-times" style="cursor:pointer;" data-type="schedule" data-idx="${idx}"></i></div>`;
-                    });
-                    scheduleContainer.innerHTML = html;
-                    document.getElementById('clearScheduleImagesBtn').disabled = false;
-                }
-            }
-            const feedbackContainer = document.getElementById('feedbackFileList');
-            const feedbackFiles = feedbackImages;
-            if (feedbackContainer) {
-                revokeUrls(feedbackListUrls);
-                if (feedbackFiles.length === 0) {
-                    feedbackContainer.innerHTML = '<div style="color:#94a3b8; text-align:center; padding:8px;">暂无文件</div>';
-                    document.getElementById('clearFeedbackImagesBtn').disabled = true;
-                } else {
-                    let html = '';
-                    feedbackFiles.forEach((file, idx) => {
-                        const icon = getFileIcon(file);
-                        let url = null;
-                        if (isImageFile(file)) {
-                            url = URL.createObjectURL(file);
-                            feedbackListUrls.push(url);
-                        }
-                        const clickable = isImageFile(file) ? `class="preview-img" data-url="${url}"` : '';
-                        html += `<div class="file-item"><i class="${icon}"></i><span ${clickable}>${escapeHtml(file.name)} (${formatFileSize(file.size)})</span><i class="fas fa-times" style="cursor:pointer;" data-type="feedback" data-idx="${idx}"></i></div>`;
-                    });
-                    feedbackContainer.innerHTML = html;
-                    document.getElementById('clearFeedbackImagesBtn').disabled = false;
-                }
-            }
+            renderOneFileList('schedule', scheduleImages, 'scheduleFileList', 'clearScheduleImagesBtn', scheduleListUrls);
+            renderOneFileList('feedback', feedbackImages, 'feedbackFileList', 'clearFeedbackImagesBtn', feedbackListUrls);
+            renderOneFileList('assessment', assessmentImages, 'assessmentFileList', 'clearAssessmentImagesBtn', assessmentListUrls);
+            renderOneFileList('basic', basicImages, 'basicFileList', 'clearBasicImagesBtn', basicListUrls);
             document.querySelectorAll('.preview-img').forEach(span => {
                 span.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -860,26 +1196,80 @@
                     const type = icon.dataset.type;
                     const idx = parseInt(icon.dataset.idx, 10);
                     if (type === 'schedule') scheduleImages.splice(idx, 1);
+                    else if (type === 'assessment') assessmentImages.splice(idx, 1);
+                    else if (type === 'basic') basicImages.splice(idx, 1);
                     else feedbackImages.splice(idx, 1);
                     renderFileLists();
                 });
             });
         }
 
+        // 从第 N 条记录取作业状态：本次有作业才看状态，且状态记在「下一条」记录的 prevHomework 里
+        // （反馈写的"上节课作业完成情况"描述的是上一次课）。返回 { mark, cls }
+        function homeworkOfRecord(idx) {
+            const cur = lessonRecords[idx];
+            if (!cur) return null;
+            // 本次明确无作业
+            if (/否|无作业/.test(cur.hasHomework || '')) return { mark: '无作业', cls: 'hw-none' };
+            // 有作业但没下一个反馈，无法判断
+            const next = lessonRecords[idx + 1];
+            if (!next) return null;
+            const p = next.prevHomework || '';
+            if (/未完成|没交|未交|缺交|未提交/.test(p)) return { mark: '×', cls: 'hw-no' };
+            if (/已完成|完成|良好|已交|提交/.test(p)) return { mark: '√', cls: 'hw-yes' };
+            if (/无作业/.test(p)) return { mark: '无作业', cls: 'hw-none' };
+            return null;
+        }
+
+        function attendanceOfRecord(idx) {
+            const cur = lessonRecords[idx];
+            if (!cur) return null;
+            const a = cur.attendance || '';
+            if (/正常|按时/.test(a)) return { mark: '正常', cls: 'att-ok' };
+            if (a) return { mark: a, cls: 'att-bad' };
+            return null;
+        }
+
+        // 把排课表某一行映射到 lessonRecords 的下标：优先课次号匹配，否则按排序后的行序号
+        function lessonIndexForRow(row, rowIndex) {
+            const lesson = String(row.courseName || '').replace(/[^\d]/g, '');
+            if (lesson) {
+                const byLesson = lessonRecords.findIndex(r => String(r.lesson || '').replace(/[^\d]/g, '') === lesson);
+                if (byLesson >= 0) return byLesson;
+            }
+            const date = String(row.startTime || '').slice(0, 10);
+            if (date) {
+                const byDate = lessonRecords.findIndex(r => (r.date || '').slice(0, 10) === date);
+                if (byDate >= 0) return byDate;
+            }
+            return rowIndex < lessonRecords.length ? rowIndex : -1;
+        }
+
         function renderScheduleTable() {
             const tbody = document.getElementById('tableBody');
             if (!tbody) return;
             let html = '';
-            scheduleData.forEach((row, idx) => {
+            // 按开始时间排序显示，与右侧报告预览顺序一致；data-idx 保留原始索引，保证编辑/删除对应正确的数据行
+            const ordered = scheduleData
+                .map((row, idx) => ({ row, idx }))
+                .sort((a, b) => (a.row.startTime||'').localeCompare(b.row.startTime||''));
+            ordered.forEach(({ row, idx }, orderIdx) => {
+                const li = lessonIndexForRow(row, orderIdx);
+                const hw = li >= 0 ? homeworkOfRecord(li) : null;
+                const att = li >= 0 ? attendanceOfRecord(li) : null;
+                const hwHtml = hw ? `<span class="lesson-mark ${hw.cls}">${escapeHtml(hw.mark)}</span>` : '<span style="color:#cbd5e1;">—</span>';
+                const attHtml = att ? `<span class="lesson-mark ${att.cls}">${escapeHtml(att.mark)}</span>` : '<span style="color:#cbd5e1;">—</span>';
                 html += `<tr>
                     <td><input type="text" value="${escapeHtml(row.courseName||'')}" data-idx="${idx}" data-field="courseName" placeholder="课程名"></td>
                     <td><input type="text" value="${escapeHtml(row.startTime||'')}" data-idx="${idx}" data-field="startTime" placeholder="2026-04-02 20:20"></td>
                     <td><input type="text" value="${escapeHtml(row.endTime||'')}" data-idx="${idx}" data-field="endTime"></td>
                     <td><input type="text" value="${escapeHtml(row.duration||'')}" data-idx="${idx}" data-field="duration" placeholder="1:21:00"></td>
+                    <td style="text-align:center;">${hwHtml}</td>
+                    <td style="text-align:center;">${attHtml}</td>
                     <td><span class="delete-row" data-idx="${idx}"><i class="fas fa-times-circle"></i></span></td>
                 </tr>`;
             });
-            tbody.innerHTML = html || '<tr><td colspan="5" style="padding:12px;text-align:center; color:#94a3b8;">暂无排课，可手动添加或AI识别</td></tr>';
+            tbody.innerHTML = html || '<tr><td colspan="7" style="padding:12px;text-align:center; color:#94a3b8;">暂无排课，可手动添加或AI识别</td></tr>';
         }
 
         function renderPreview() {
@@ -900,12 +1290,28 @@
 
             const sorted = [...scheduleData].sort((a,b) => (a.startTime||'').localeCompare(b.startTime||''));
             let rows = '';
-            sorted.forEach(r => rows += `<tr><td>${escapeHtml(r.courseName) || '—'}</td><td>${escapeHtml(r.startTime) || '—'}</td><td>${escapeHtml(r.endTime) || '—'}</td><td>${escapeHtml(r.duration) || '—'}</td></tr>`);
+            sorted.forEach((r, orderIdx) => {
+                const li = lessonIndexForRow(r, orderIdx);
+                const hw = li >= 0 ? homeworkOfRecord(li) : null;
+                const att = li >= 0 ? attendanceOfRecord(li) : null;
+                const hwHtml = hw ? `<span class="lesson-mark ${hw.cls}">${escapeHtml(hw.mark)}</span>` : '—';
+                const attHtml = att ? `<span class="lesson-mark ${att.cls}">${escapeHtml(att.mark)}</span>` : '—';
+                rows += `<tr><td>${escapeHtml(r.courseName) || '—'}</td><td>${escapeHtml(r.startTime) || '—'}</td><td>${escapeHtml(r.endTime) || '—'}</td><td>${escapeHtml(r.duration) || '—'}</td><td style="text-align:center;">${hwHtml}</td><td style="text-align:center;">${attHtml}</td></tr>`;
+            });
 
-            const perf = document.getElementById('performanceText')?.value || '';
-            const prog = document.getElementById('progressText')?.value || '';
-            const mast = document.getElementById('masteryText')?.value || '';
-            const sugg = document.getElementById('suggestionText')?.value || '';
+            // 学生表现
+            const hwDone = parseInt(document.getElementById('hwDoneInp')?.value, 10) || 0;
+            const hwTotal = parseInt(document.getElementById('hwTotalInp')?.value, 10) || 0;
+            const accuracy = parseFloat(document.getElementById('accuracyInp')?.value);
+            const accuracyVal = Number.isFinite(accuracy) ? accuracy : 0;
+            const attNormal = document.getElementById('attendanceNormalChk')?.checked !== false;
+            const attDetail = (document.getElementById('attendanceDetailInp')?.value || '').trim();
+
+            // 出勤文案：无异常直接显示"全部按时出勤"；有异常把数字转中文并按"XX一次"规范表述
+            const attendanceText = attNormal ? '全部按时出勤' : formatAttendanceDetail(attDetail);
+
+            // 讲师反馈富文本（读取编辑器的 HTML）
+            const feedbackRich = document.getElementById('feedbackRichEditor')?.innerHTML || '';
 
             let titleType = '';
             if (tutorType === 'package') titleType = '包课辅导';
@@ -942,6 +1348,64 @@
             const copyrightText = copyrightMap[currentCopyright];
             let footerHtml = copyrightText ? `<div class="footer-note">${escapeHtml(copyrightText)}</div>` : '';
 
+            // ===== 学生表现 HTML =====
+            const homeworkText = (hwDone > 0 || hwTotal > 0) ? `${hwDone}/${hwTotal}` : '暂无数据';
+            const accuracyText = Number.isFinite(accuracy) ? `${accuracyVal}%` : '暂无数据';
+            const perfHtml = `
+                <div class="feedback-block">
+                    <h2 class="report-section-title"><i class="fas fa-chart-bar"></i> 学生表现</h2>
+                    <div class="perf-grid">
+                        <div class="perf-card"><span class="perf-glow"></span><h4><i class="fas fa-book-check"></i> 作业完成情况</h4><div class="perf-value">${escapeHtml(homeworkText)}</div></div>
+                        <div class="perf-card"><span class="perf-glow"></span><h4><i class="fas fa-bullseye"></i> 作业平均正确率</h4><div class="perf-value">${escapeHtml(accuracyText)}</div></div>
+                        <div class="perf-card"><span class="perf-glow"></span><h4><i class="fas fa-calendar-check"></i> 课堂出勤情况</h4><div class="perf-value perf-attendance">${escapeHtml(attendanceText)}</div></div>
+                    </div>
+                </div>
+            `;
+
+            // ===== 考核项进度 HTML =====
+            let assessmentCards = '';
+            assessmentData.forEach(it => {
+                const statusClass = it.status === '已完成' ? 'done' : (it.status === '进行中' ? 'ongoing' : 'locked');
+                const statusIcon = it.status === '已完成' ? 'fas fa-check' : (it.status === '进行中' ? 'fas fa-spinner' : 'fas fa-lock');
+                const scoreHtml = (it.score !== '' && it.score != null)
+                    ? `<span class="ac-score">${escapeHtml(it.score)} 分</span>`
+                    : '<span class="ac-score missing">未出分</span>';
+                const meta = [];
+                if (it.taskType) meta.push(`<span>任务种类 <b>${escapeHtml(it.taskType)}</b></span>`);
+                if (it.ddl) meta.push(`<span>Official DDL（对应学生辅导周） <b>${escapeHtml(it.ddl)}</b></span>`);
+                meta.push(`<span>分数反馈 ${scoreHtml}</span>`);
+                meta.push(`<span>任务文件数量 <b>${parseInt(it.fileCount,10)||0}</b></span>`);
+                const weightHtml = it.weight ? `【${escapeHtml(it.weight)}】` : '';
+                assessmentCards += `
+                    <div class="assessment-card">
+                        <div class="ac-head">
+                            <span class="ac-status ${statusClass}"><i class="${statusIcon}"></i> ${escapeHtml(it.status||'锁定中')}</span>
+                            <span class="ac-name">Assignment: ${weightHtml}${escapeHtml(it.name||'未命名考核项')}</span>
+                        </div>
+                        <div class="ac-meta">${meta.join('')}</div>
+                    </div>
+                `;
+            });
+            const earnedTotal = computeEarnedTotal();
+            const assessmentHtml = `
+                <div class="feedback-block">
+                    <h2 class="report-section-title"><i class="fas fa-tasks"></i> 考核项进度</h2>
+                    <div class="earned-total"><i class="fas fa-calculator"></i> 当前已获得总分：${earnedTotal}</div>
+                    ${assessmentCards || '<div style="color:#94a3b8; text-align:center; padding:12px;">暂无考核项</div>'}
+                </div>
+            `;
+
+            // ===== 讲师反馈 HTML（富文本原样渲染）=====
+            const teacherFeedbackBody = feedbackRich.trim() ? feedbackRich : '<p style="color:#94a3b8;">暂无</p>';
+            const teacherFeedbackHtml = `
+                <div class="feedback-block">
+                    <h2 class="report-section-title"><i class="fas fa-user-graduate"></i> 讲师反馈</h2>
+                    <div class="feedback-item" style="margin-bottom:0;">
+                        <div class="rich-view">${teacherFeedbackBody}</div>
+                    </div>
+                </div>
+            `;
+
             container.innerHTML = `
                 <div class="report-card" id="reportForExport">
                     ${watermarkHtml}
@@ -954,20 +1418,16 @@
                             ${infoCards}
                         </div>
                         ${progressHtml}
+                        ${perfHtml}
+                        ${assessmentHtml}
                         <div class="schedule-section">
-                            <h2 style="color:var(--primary-color); margin-bottom:15px; padding-bottom:8px; border-bottom:1px solid #eee;"><i class="fas fa-calendar-alt"></i> 排课情况</h2>
+                            <h2 class="report-section-title"><i class="fas fa-calendar-alt"></i> 排课情况</h2>
                             <table class="schedule-table">
-                                <thead><tr><th>课堂名称</th><th>开始时间</th><th>结束时间</th><th>上课时长</th></tr></thead>
-                                <tbody>${rows || '<tr><td colspan="4" style="text-align:center;">暂无排课</td></tr>'}</tbody>
+                                <thead><tr><th>课堂名称</th><th>开始时间</th><th>结束时间</th><th>上课时长</th><th>作业提交</th><th>考勤</th></tr></thead>
+                                <tbody>${rows || '<tr><td colspan="6" style="text-align:center;">暂无排课</td></tr>'}</tbody>
                             </table>
                         </div>
-                        <div class="feedback-block">
-                            <h2 style="color:var(--primary-color); margin-bottom:20px; padding-bottom:8px; border-bottom:1px solid #eee;"><i class="fas fa-user-graduate"></i> 学习情况综合分析</h2>
-                            <div class="feedback-item"><h4><i class="fas fa-comment-dots"></i> 平时课堂表现</h4><p>${escapeHtml(perf).replace(/\n/g,'<br>') || '暂无'}</p></div>
-                            <div class="feedback-item"><h4><i class="fas fa-chalkboard"></i> 当前辅导进度</h4><p>${escapeHtml(prog).replace(/\n/g,'<br>') || '暂无'}</p></div>
-                            <div class="feedback-item"><h4><i class="fas fa-chart-line"></i> 课程掌握情况</h4><p>${escapeHtml(mast).replace(/\n/g,'<br>') || '暂无'}</p></div>
-                            <div class="feedback-item"><h4><i class="fas fa-lightbulb"></i> 后续学习建议</h4><p>${escapeHtml(sugg).replace(/\n/g,'<br>') || '暂无'}</p></div>
-                        </div>
+                        ${teacherFeedbackHtml}
                         ${footerHtml}
                     </div>
                 </div>
@@ -985,9 +1445,9 @@
             });
         }
 
-       async function callAIScheduleExtract(onRetry) {
+       async function callAIScheduleExtract() {
             if (!scheduleImages.length) return [];
-            const prepared = await window.aiClient.prepareFiles(scheduleImages, { maxImages: 8, maxTextFiles: 6 });
+            const prepared = await window.aiClient.prepareFiles(scheduleImages, { maxImages: 12, maxTextFiles: 6 });
             if (!prepared.images.length && !prepared.textBlocks.length) {
                 const skipMsg = prepared.skipped.length ? `\n\n被跳过的文件：\n${prepared.skipped.join('\n')}` : '';
                 throw new Error('文件解析失败，请确认文件格式正确' + skipMsg);
@@ -1007,64 +1467,126 @@
                     usedHours: document.getElementById('usedHoursInp')?.value || '',
                     totalHours: document.getElementById('totalHoursInp')?.value || ''
                 }
-            }, { ...AI_REQUEST_OPTIONS, onRetry });
-            return Array.isArray(result && result.rows) ? result.rows : [];
+            });
+            return Array.isArray(result.rows) ? result.rows : [];
        }
 
-       async function callAIFeedbackExtract(onRetry) {
-            if (!feedbackImages.length) return {};
-            const prepared = await window.aiClient.prepareFiles(feedbackImages, { maxImages: 8, maxTextFiles: 6 });
+       function collectContext() {
+            return {
+                tutorType: document.getElementById('tutorTypeSelect')?.value || '',
+                studentName: document.getElementById('studentNameInp')?.value || '',
+                orderNumber: document.getElementById('orderNumberInp')?.value || '',
+                courseName: document.getElementById('courseNameInp')?.value || '',
+                teacherName: document.getElementById('teacherNameInp')?.value || '',
+                usedHours: document.getElementById('usedHoursInp')?.value || '',
+                totalHours: document.getElementById('totalHoursInp')?.value || ''
+            };
+       }
+
+       async function prepareOrThrow(files, maxImages = 16) {
+            const prepared = await window.aiClient.prepareFiles(files, { maxImages, maxTextFiles: 6 });
             if (!prepared.images.length && !prepared.textBlocks.length) {
                 const skipMsg = prepared.skipped.length ? `\n\n被跳过的文件：\n${prepared.skipped.join('\n')}` : '';
                 throw new Error('文件解析失败，请确认文件格式正确' + skipMsg);
             }
-            if (prepared.skipped.length) {
-                console.warn('Skipped files:', prepared.skipped);
-            }
-            return await window.aiClient.request('/api/ai/period-feedback/feedback', {
+            if (prepared.skipped.length) console.warn('Skipped files:', prepared.skipped);
+            return prepared;
+       }
+
+       async function callAIFeedbackExtract(mode = 'extract', performance = null) {
+            if (!feedbackImages.length) return {};
+            const prepared = await prepareOrThrow(feedbackImages);
+            return window.aiClient.request('/api/ai/period-feedback/performance', {
                 images: prepared.images,
                 textBlocks: prepared.textBlocks,
-                context: {
-                    tutorType: document.getElementById('tutorTypeSelect')?.value || '',
-                    studentName: document.getElementById('studentNameInp')?.value || '',
-                    orderNumber: document.getElementById('orderNumberInp')?.value || '',
-                    courseName: document.getElementById('courseNameInp')?.value || '',
-                    teacherName: document.getElementById('teacherNameInp')?.value || '',
-                    usedHours: document.getElementById('usedHoursInp')?.value || '',
-                    totalHours: document.getElementById('totalHoursInp')?.value || '',
-                    performance: document.getElementById('performanceText')?.value || '',
-                    progress: document.getElementById('progressText')?.value || '',
-                    mastery: document.getElementById('masteryText')?.value || '',
-                    suggestion: document.getElementById('suggestionText')?.value || ''
-                }
-            }, { ...AI_REQUEST_OPTIONS, onRetry }) || {};
+                context: collectContext(),
+                mode,
+                performance
+            });
        }
+
+       // 出勤细节规范化：数字转中文（迟到1次→迟到一次），"有旷课现象"口语转成"旷课一次"
+       function formatAttendanceDetail(detail) {
+           if (!detail || !String(detail).trim()) return '存在出勤异常';
+           let text = String(detail).trim();
+           const cn = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+           // 2 习惯说"两次"
+           const cnCount = { 2: '两' };
+           text = text.replace(/(\d+)\s*次/g, (m, n) => {
+               const num = parseInt(n, 10);
+               const word = cnCount[num] || (num >= 0 && num <= 10 ? cn[num] : n);
+               return word + '次';
+           });
+           // 材料里常见"有旷课现象"这类口语，去掉"有…现象"外壳并按一次表述
+           text = text.replace(/有(.{1,6}?)现象/g, (m, g) => g + '一次');
+           text = text.replace(/[,，、\/]/g, '，');
+           return text;
+       }
+
+       // 从表单读取当前学生表现，供「自动生成讲师反馈」传给接口
+       function currentPerformance() {
+           return {
+               homework: {
+                   completed: parseInt(document.getElementById('hwDoneInp')?.value, 10) || 0,
+                   total: parseInt(document.getElementById('hwTotalInp')?.value, 10) || 0
+               },
+               accuracy: parseFloat(document.getElementById('accuracyInp')?.value) || 0,
+               attendance: {
+                   normal: document.getElementById('attendanceNormalChk')?.checked !== false,
+                   detail: document.getElementById('attendanceDetailInp')?.value || ''
+               }
+           };
+       }
+
+       async function callAIAssessmentExtract() {
+            if (!assessmentImages.length) return {};
+            const prepared = await prepareOrThrow(assessmentImages);
+            return window.aiClient.request('/api/ai/period-feedback/assessment', {
+                images: prepared.images,
+                textBlocks: prepared.textBlocks,
+                context: collectContext()
+            });
+       }
+
+       async function callAIBasicInfoExtract() {
+            if (!basicImages.length) return {};
+            const prepared = await prepareOrThrow(basicImages);
+            return window.aiClient.request('/api/ai/period-feedback/basic-info', {
+                images: prepared.images,
+                textBlocks: prepared.textBlocks,
+                context: collectContext()
+            });
+       }
+
+       function targetStatusId(target) {
+            if (target === 'schedule') return 'scheduleAiStatus';
+            if (target === 'assessment') return 'assessmentAiStatus';
+            if (target === 'basic') return 'basicAiStatus';
+            return 'feedbackAiStatus';
+        }
 
        function addImagesToTarget(files, target) {
             const newFiles = Array.from(files);
             if (!newFiles.length) return;
             if (target === 'schedule') scheduleImages = [...scheduleImages, ...newFiles];
+            else if (target === 'assessment') assessmentImages = [...assessmentImages, ...newFiles];
+            else if (target === 'basic') basicImages = [...basicImages, ...newFiles];
             else feedbackImages = [...feedbackImages, ...newFiles];
             renderFileLists();
-            
-            // 显示添加成功的提示
-            const statusId = target === 'schedule' ? 'scheduleAiStatus' : 'feedbackAiStatus';
-            const statusEl = document.getElementById(statusId);
+
+            const statusEl = document.getElementById(targetStatusId(target));
             if (statusEl) {
-                const token = ++aiStatusToken[target];
                 const fileNames = newFiles.map(f => f.name).join(', ');
                 statusEl.innerText = `✅ 已添加 ${newFiles.length} 个文件：${fileNames}`;
                 statusEl.style.color = '#22c55e';
-                setTimeout(() => {
-                    if (aiStatusToken[target] !== token) return;
-                    statusEl.innerText = '';
-                    statusEl.style.color = '';
-                }, 3000);
+                setTimeout(() => { statusEl.innerText = ''; statusEl.style.color = ''; }, 3000);
             }
         }
 
         function clearImages(target) {
             if (target === 'schedule') scheduleImages = [];
+            else if (target === 'assessment') assessmentImages = [];
+            else if (target === 'basic') basicImages = [];
             else feedbackImages = [];
             renderFileLists();
         }
@@ -1073,76 +1595,300 @@
             const btn = document.getElementById('aiScheduleRecognizeBtn');
             if (btn.disabled) return;
             if (!scheduleImages.length) { alert('请先上传排课截图或PDF文件'); return; }
-            const originalBtnHtml = btn.innerHTML;
             btn.disabled = true;
             btn.style.opacity = '0.6';
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 识别中…';
             const statusDiv = document.getElementById('scheduleAiStatus');
-            // 作废「已添加文件」的延时清空，保证识别进度 / 报错一直可见
-            aiStatusToken.schedule++;
-            const setStatus = (text, color = '') => { statusDiv.innerText = text; statusDiv.style.color = color; };
             const fileInfo = scheduleImages.map(f => `${f.name}(${(f.size/1024).toFixed(1)}KB)`).join(', ');
-            setStatus(`⏳ 正在处理 ${scheduleImages.length} 个文件并调用 AI 识别：${fileInfo}`);
+            statusDiv.innerText = `⏳ 正在解析 ${scheduleImages.length} 个文件：${fileInfo}`;
+            statusDiv.style.color = '';
             try {
-                const rows = await callAIScheduleExtract(attempt => {
-                    setStatus(`🔄 网络响应超时，正在自动重试（第 ${attempt + 1} 次）…`);
-                });
+                const rows = await callAIScheduleExtract();
                 if (rows && rows.length > 0) {
                     scheduleData = rows;
                     renderScheduleTable();
                     renderPreview();
-                    setStatus(`✅ 识别完成，找到 ${rows.length} 条课程记录`, '#22c55e');
+                    statusDiv.innerText = `✅ 识别完成，找到 ${rows.length} 条课程记录`;
+                    statusDiv.style.color = '#22c55e';
                 } else {
-                    setStatus('❌ 未识别到课程数据：请确认上传的是含「课程 / 开始时间 / 结束时间 / 时长」的排课截图，或分批上传后重试。', '#ef4444');
+                    statusDiv.innerText = '❌ 未识别到课程数据，请检查文件内容是否包含排课信息';
+                    statusDiv.style.color = '#ef4444';
                 }
             } catch (err) {
-                setStatus(`❌ ${err.message || 'AI 识别失败'}。可再次点击「AI 识别排课」重试，或稍后再试 / 减少图片数量。`, '#ef4444');
+                statusDiv.innerText = `❌ ${err.message || 'AI 识别失败'}`;
+                statusDiv.style.color = '#ef4444';
                 console.error('识别错误:', err);
             } finally {
-                btn.innerHTML = originalBtnHtml;
                 btn.disabled = false;
                 btn.style.opacity = '';
             }
         }
 
+        async function performBasicInfoRecognition() {
+            const btn = document.getElementById('aiBasicRecognizeBtn');
+            if (btn.disabled) return;
+            if (!basicImages.length) { alert('请先上传基本信息截图或 PDF 文件'); return; }
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            const statusDiv = document.getElementById('basicAiStatus');
+            const fileInfo = basicImages.map(f => `${f.name}(${(f.size/1024).toFixed(1)}KB)`).join(', ');
+            statusDiv.innerText = `⏳ 正在解析 ${basicImages.length} 个文件：${fileInfo}`;
+            statusDiv.style.color = '';
+            try {
+                const data = await callAIBasicInfoExtract();
+                const fieldMap = {
+                    studentName: ['studentNameInp', '学生姓名'],
+                    orderNumber: ['orderNumberInp', '订单号'],
+                    courseName: ['courseNameInp', '课程名称'],
+                    teacherName: ['teacherNameInp', '讲师'],
+                    usedHours: ['usedHoursInp', '已消耗课时'],
+                    totalHours: ['totalHoursInp', '总课时']
+                };
+                const filled = [];
+                Object.keys(fieldMap).forEach(key => {
+                    const val = data[key];
+                    if (val === undefined || val === null || String(val).trim() === '') return;
+                    const el = document.getElementById(fieldMap[key][0]);
+                    if (!el) return;
+                    el.value = String(val).trim();
+                    filled.push(fieldMap[key][1]);
+                });
+                if (filled.length) {
+                    renderPreview();
+                    statusDiv.innerText = `✅ 识别完成，已填充：${filled.join('、')}`;
+                    statusDiv.style.color = '#22c55e';
+                } else {
+                    statusDiv.innerText = '❌ 未识别到基本信息，请检查文件内容是否包含这些信息';
+                    statusDiv.style.color = '#ef4444';
+                }
+            } catch (err) {
+                statusDiv.innerText = `❌ ${err.message || 'AI 识别失败'}`;
+                statusDiv.style.color = '#ef4444';
+                console.error('识别错误:', err);
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '';
+            }
+        }
+
+        // 读取富文本编辑器当前的标题/正文，转成 blocks 交给润色接口
+        function readEditorBlocks() {
+            const editor = document.getElementById('feedbackRichEditor');
+            if (!editor) return [];
+            const blocks = [];
+            Array.from(editor.children).forEach(node => {
+                const tag = (node.tagName || '').toLowerCase();
+                const text = (node.innerText || node.textContent || '').trim();
+                if (!text) return;
+                blocks.push({ type: (tag === 'h4' || tag === 'h3' || tag === 'h2') ? 'title' : 'body', text });
+            });
+            if (!blocks.length) {
+                const plain = (editor.innerText || '').trim();
+                if (plain) blocks.push({ type: 'body', text: plain });
+            }
+            return blocks;
+        }
+
+        function setFeedbackToolStatus(text, color) {
+            const el = document.getElementById('feedbackToolStatus');
+            if (!el) return;
+            el.innerText = text || '';
+            el.style.color = color || '';
+        }
+
+        async function performPolishFeedback() {
+            const btn = document.getElementById('polishFeedbackBtn');
+            if (!btn || btn.disabled) return;
+            const blocks = readEditorBlocks();
+            if (!blocks.length) { alert('请先在编辑框输入讲师反馈内容，再进行润色'); return; }
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            setFeedbackToolStatus('⏳ 正在润色讲师反馈...');
+            try {
+                const data = await window.aiClient.request('/api/ai/period-feedback/feedback-polish', {
+                    blocks,
+                    context: collectContext()
+                });
+                const polished = Array.isArray(data.feedbackBlocks) ? data.feedbackBlocks : [];
+                if (polished.length) {
+                    applyFeedbackBlocks(polished);
+                    renderPreview();
+                    setFeedbackToolStatus('✅ 润色完成，编辑器内容已更新', '#22c55e');
+                } else {
+                    setFeedbackToolStatus('❌ 润色结果为空，请重试', '#ef4444');
+                }
+            } catch (err) {
+                setFeedbackToolStatus(`❌ ${err.message || '润色失败'}`, '#ef4444');
+                console.error('润色错误:', err);
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '';
+            }
+        }
+
+        async function performGenerateFeedback() {
+            const btn = document.getElementById('generateFeedbackBtn');
+            if (!btn || btn.disabled) return;
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            setFeedbackToolStatus('⏳ 正在根据学生表现材料生成讲师反馈...');
+            try {
+                let data;
+                const perf = currentPerformance();
+                if (feedbackImages.length) {
+                    setFeedbackToolStatus(`⏳ 正在解析 ${feedbackImages.length} 个学生表现文件...`);
+                    data = await callAIFeedbackExtract('feedback', perf);
+                } else {
+                    // 没有上传材料时，用手动填写的学生表现字段生成
+                    const hwDone = perf.homework.completed;
+                    const hwTotal = perf.homework.total;
+                    const acc = perf.accuracy;
+                    const attNormal = perf.attendance.normal;
+                    const attDetail = perf.attendance.detail;
+                    const content = [
+                        `作业完成情况：已完成 ${hwDone} 次 / 共 ${hwTotal} 次`,
+                        `作业平均正确率：${acc}%`,
+                        `课堂出勤：${attNormal ? '所有课程按时出勤，无迟到、旷课、临时改约' : attDetail || '有出勤异常（详见编辑区）'}`
+                    ].join('\n');
+                    data = await window.aiClient.request('/api/ai/period-feedback/performance', {
+                        images: [],
+                        textBlocks: [{ name: '学生表现（手动填写）', content }],
+                        context: collectContext(),
+                        mode: 'feedback',
+                        performance: perf
+                    });
+                }
+                const blocks = Array.isArray(data.feedbackBlocks) ? data.feedbackBlocks : [];
+                if (blocks.length) {
+                    applyFeedbackBlocks(blocks);
+                    renderPreview();
+                    setFeedbackToolStatus('✅ 已根据学生表现生成讲师反馈，可继续润色或手动修改', '#22c55e');
+                } else {
+                    setFeedbackToolStatus('❌ 未生成内容，请检查学生表现材料或手动填写后再试', '#ef4444');
+                }
+            } catch (err) {
+                setFeedbackToolStatus(`❌ ${err.message || '生成失败'}`, '#ef4444');
+                console.error('生成错误:', err);
+            } finally {
+                btn.disabled = false;
+                btn.style.opacity = '';
+            }
+        }
+
+        // 把讲师反馈 blocks 渲染成富文本 HTML 写入编辑器
+        function applyFeedbackBlocks(blocks) {
+            const editor = document.getElementById('feedbackRichEditor');
+            if (!editor || !Array.isArray(blocks) || !blocks.length) return;
+            let html = '';
+            blocks.forEach(b => {
+                const text = escapeHtml(b.text || '').replace(/\n/g, '<br>');
+                if (b.type === 'title') html += `<h4>${text}</h4>`;
+                else html += `<p>${text}</p>`;
+            });
+            editor.innerHTML = html;
+        }
+
         async function performFeedbackRecognition() {
             const btn = document.getElementById('aiFeedbackRecognizeBtn');
             if (btn.disabled) return;
-            if (!feedbackImages.length) { alert('请先上传反馈截图或PDF文件'); return; }
-            const originalBtnHtml = btn.innerHTML;
+            if (!feedbackImages.length) { alert('请先上传学生表现/讲师反馈的截图或文档'); return; }
             btn.disabled = true;
             btn.style.opacity = '0.6';
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 识别中…';
             const statusDiv = document.getElementById('feedbackAiStatus');
-            aiStatusToken.feedback++;
-            const setStatus = (text, color = '') => { statusDiv.innerText = text; statusDiv.style.color = color; };
             const fileInfo = feedbackImages.map(f => `${f.name}(${(f.size/1024).toFixed(1)}KB)`).join(', ');
-            setStatus(`⏳ 正在处理 ${feedbackImages.length} 个文件并调用 AI 识别：${fileInfo}`);
+            statusDiv.innerText = `⏳ 正在解析 ${feedbackImages.length} 个文件：${fileInfo}`;
+            statusDiv.style.color = '';
             try {
-                const data = await callAIFeedbackExtract(attempt => {
-                    setStatus(`🔄 网络响应超时，正在自动重试（第 ${attempt + 1} 次）…`);
-                });
-                if (data.performance !== undefined || data.progress !== undefined || data.mastery !== undefined || data.suggestion !== undefined) {
-                    if (data.performance !== undefined) document.getElementById('performanceText').value = data.performance;
-                    if (data.progress !== undefined) document.getElementById('progressText').value = data.progress;
-                    if (data.mastery !== undefined) document.getElementById('masteryText').value = data.mastery;
-                    if (data.suggestion !== undefined) document.getElementById('suggestionText').value = data.suggestion;
+                // 只识别学生表现，讲师反馈需用户另行点击「自动生成」，此处不生成、也不写入编辑器
+                const data = await callAIFeedbackExtract('extract');
+                // 逐课记录单独保存，用于回显到排课表的「作业提交 / 考勤」两列
+                if (Array.isArray(data.lessonRecords) && data.lessonRecords.length) lessonRecords = data.lessonRecords;
+                const hasPerf = data.homework || data.accuracy !== undefined || data.attendance || data.lessonRecords;
+                if (hasPerf) {
+                    if (data.homework) {
+                        const done = parseInt(data.homework.completed, 10);
+                        const total = parseInt(data.homework.total, 10);
+                        if (Number.isFinite(done)) document.getElementById('hwDoneInp').value = done;
+                        if (Number.isFinite(total)) document.getElementById('hwTotalInp').value = total;
+                    }
+                    if (data.accuracy !== undefined) {
+                        const acc = parseFloat(data.accuracy);
+                        document.getElementById('accuracyInp').value = Number.isFinite(acc) ? acc : 0;
+                    }
+                    if (data.attendance) {
+                        const normal = data.attendance.normal !== false;
+                        const chk = document.getElementById('attendanceNormalChk');
+                        const detail = document.getElementById('attendanceDetailInp');
+                        chk.checked = normal;
+                        detail.disabled = normal;
+                        detail.value = normal ? '' : (data.attendance.detail || '');
+                    }
+                    renderScheduleTable();
                     renderPreview();
-                    setStatus('✅ 识别完成，已填充反馈字段', '#22c55e');
+                    statusDiv.innerText = '✅ 识别完成，已填充学生表现（讲师反馈请点击「自动生成」）';
+                    statusDiv.style.color = '#22c55e';
                 } else {
-                    setStatus('❌ 未识别到反馈内容，请检查文件格式', '#ef4444');
+                    statusDiv.innerText = '❌ 未识别到内容，请检查文件格式';
+                    statusDiv.style.color = '#ef4444';
                 }
             } catch (err) {
-                setStatus(`❌ ${err.message || 'AI 识别失败'}。可再次点击「AI 识别反馈」重试，或稍后再试 / 减少图片数量。`, '#ef4444');
+                statusDiv.innerText = `❌ ${err.message || 'AI 识别失败'}`;
+                statusDiv.style.color = '#ef4444';
                 console.error('识别错误:', err);
             } finally {
-                btn.innerHTML = originalBtnHtml;
+                btn.disabled = false;
+                btn.style.opacity = '';
+            }
+        }
+
+        async function performAssessmentRecognition() {
+            const btn = document.getElementById('aiAssessmentRecognizeBtn');
+            if (btn.disabled) return;
+            if (!assessmentImages.length) { alert('请先上传考核项进度截图或文档'); return; }
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            const statusDiv = document.getElementById('assessmentAiStatus');
+            const fileInfo = assessmentImages.map(f => `${f.name}(${(f.size/1024).toFixed(1)}KB)`).join(', ');
+            statusDiv.innerText = `⏳ 正在解析 ${assessmentImages.length} 个文件：${fileInfo}`;
+            statusDiv.style.color = '';
+            try {
+                const data = await callAIAssessmentExtract();
+                const items = Array.isArray(data.items) ? data.items : [];
+                if (items.length) {
+                    assessmentData = items.map(it => ({
+                        status: it.status || '锁定中',
+                        weight: it.weight || '',
+                        name: it.name || '',
+                        taskType: it.taskType || '',
+                        ddl: it.ddl || '',
+                        score: it.score != null ? String(it.score) : '',
+                        fileCount: parseInt(it.fileCount, 10) || 0
+                    }));
+                    renderAssessmentTable();
+                    renderPreview();
+                    statusDiv.innerText = `✅ 识别完成，找到 ${items.length} 个考核项`;
+                    statusDiv.style.color = '#22c55e';
+                } else {
+                    statusDiv.innerText = '❌ 未识别到考核项，请检查文件格式';
+                    statusDiv.style.color = '#ef4444';
+                }
+            } catch (err) {
+                statusDiv.innerText = `❌ ${err.message || 'AI 识别失败'}`;
+                statusDiv.style.color = '#ef4444';
+                console.error('识别错误:', err);
+            } finally {
                 btn.disabled = false;
                 btn.style.opacity = '';
             }
         }
 
         function setupPasteAndUpload() {
+            const basicArea = document.getElementById('basicPasteArea');
+            const basicInput = document.getElementById('basicImageUpload');
+            basicArea.addEventListener('click', () => basicInput.click());
+            basicInput.addEventListener('change', () => { addImagesToTarget(basicInput.files, 'basic'); basicInput.value = ''; });
+            setupDragDrop(basicArea, 'basic');
+            basicArea.addEventListener('mouseenter', () => { lastHoveredPasteArea = 'basic'; });
+
             const scheduleArea = document.getElementById('schedulePasteArea');
             const scheduleInput = document.getElementById('scheduleImageUpload');
             scheduleArea.addEventListener('click', () => scheduleInput.click());
@@ -1157,8 +1903,16 @@
             setupDragDrop(feedbackArea, 'feedback');
             feedbackArea.addEventListener('mouseenter', () => { lastHoveredPasteArea = 'feedback'; });
 
+            const assessmentArea = document.getElementById('assessmentPasteArea');
+            const assessmentInput = document.getElementById('assessmentImageUpload');
+            assessmentArea.addEventListener('click', () => assessmentInput.click());
+            assessmentInput.addEventListener('change', () => { addImagesToTarget(assessmentInput.files, 'assessment'); assessmentInput.value = ''; });
+            setupDragDrop(assessmentArea, 'assessment');
+            assessmentArea.addEventListener('mouseenter', () => { lastHoveredPasteArea = 'assessment'; });
+
+            const targetLabel = { basic: '基本信息', schedule: '排课', feedback: '学生表现/讲师反馈', assessment: '考核项' };
             document.addEventListener('paste', e => {
-                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
                 const items = e.clipboardData?.items;
                 if (!items) return;
                 const files = [];
@@ -1167,19 +1921,18 @@
                     e.preventDefault();
                     const target = lastHoveredPasteArea;
                     addImagesToTarget(files, target);
-                    const statusId = target === 'schedule' ? 'scheduleAiStatus' : 'feedbackAiStatus';
-                    const statusEl = document.getElementById(statusId);
-                    if (statusEl) {
-                        const token = ++aiStatusToken[target];
-                        statusEl.innerText = `📋 已添加 ${files.length} 个文件到${target === 'schedule' ? '排课' : '反馈'}区`;
-                        setTimeout(() => { if (aiStatusToken[target] === token) statusEl.innerText = ''; }, 1800);
-                    }
+                    const statusEl = document.getElementById(targetStatusId(target));
+                    if (statusEl) { statusEl.innerText = `📋 已添加 ${files.length} 个文件到${targetLabel[target] || ''}区`; setTimeout(() => statusEl.innerText = '', 1800); }
                 }
             });
+            document.getElementById('clearBasicImagesBtn').addEventListener('click', () => clearImages('basic'));
             document.getElementById('clearScheduleImagesBtn').addEventListener('click', () => clearImages('schedule'));
             document.getElementById('clearFeedbackImagesBtn').addEventListener('click', () => clearImages('feedback'));
+            document.getElementById('clearAssessmentImagesBtn').addEventListener('click', () => clearImages('assessment'));
+            document.getElementById('aiBasicRecognizeBtn').addEventListener('click', performBasicInfoRecognition);
             document.getElementById('aiScheduleRecognizeBtn').addEventListener('click', performScheduleRecognition);
             document.getElementById('aiFeedbackRecognizeBtn').addEventListener('click', performFeedbackRecognition);
+            document.getElementById('aiAssessmentRecognizeBtn').addEventListener('click', performAssessmentRecognition);
         }
 
         function setupDragDrop(el, target) {
@@ -1242,10 +1995,106 @@
                     renderPreview();
                 }
             });
-            ['studentNameInp','orderNumberInp','courseNameInp','teacherNameInp','usedHoursInp','totalHoursInp','performanceText','progressText','masteryText','suggestionText'].forEach(id => {
+
+            // 基本信息 + 学生表现输入
+            ['studentNameInp','orderNumberInp','courseNameInp','teacherNameInp','usedHoursInp','totalHoursInp',
+             'hwDoneInp','hwTotalInp','accuracyInp','attendanceDetailInp'].forEach(id => {
                 const el = document.getElementById(id);
                 if (el) el.addEventListener('input', renderPreview);
             });
+
+            // 出勤勾选：勾选则禁用文本框并清空，取消勾选则可编辑
+            const attChk = document.getElementById('attendanceNormalChk');
+            const attDetail = document.getElementById('attendanceDetailInp');
+            if (attChk && attDetail) {
+                attChk.addEventListener('change', () => {
+                    attDetail.disabled = attChk.checked;
+                    if (attChk.checked) attDetail.value = '';
+                    renderPreview();
+                });
+            }
+
+            // 讲师反馈富文本：编辑即刷新预览
+            const editor = document.getElementById('feedbackRichEditor');
+            if (editor) editor.addEventListener('input', renderPreview);
+
+            // 富文本工具栏
+            const toolbar = document.getElementById('feedbackToolbar');
+            if (toolbar && editor) {
+                toolbar.querySelectorAll('button[data-cmd]').forEach(btn => {
+                    btn.addEventListener('mousedown', e => e.preventDefault()); // 防止选区丢失
+                    btn.addEventListener('click', () => {
+                        editor.focus();
+                        document.execCommand(btn.dataset.cmd, false, null);
+                        renderPreview();
+                    });
+                });
+                const colorInput = document.getElementById('richColorInput');
+                if (colorInput) {
+                    colorInput.addEventListener('mousedown', e => e.preventDefault());
+                    colorInput.addEventListener('change', () => {
+                        editor.focus();
+                        document.execCommand('foreColor', false, colorInput.value);
+                        renderPreview();
+                    });
+                }
+                const colorClear = document.getElementById('richColorClear');
+                if (colorClear) {
+                    colorClear.addEventListener('mousedown', e => e.preventDefault());
+                    colorClear.addEventListener('click', () => {
+                        editor.focus();
+                        document.execCommand('foreColor', false, '#000000');
+                        renderPreview();
+                    });
+                }
+                const formatSel = document.getElementById('richFormatSel');
+                if (formatSel) {
+                    formatSel.addEventListener('change', () => {
+                        editor.focus();
+                        document.execCommand('formatBlock', false, formatSel.value);
+                        formatSel.value = 'p';
+                        renderPreview();
+                    });
+                }
+            }
+
+            // 考核项表格：增删改
+            document.getElementById('addAssessmentBtn').addEventListener('click', ()=>{
+                assessmentData.push({ status:'进行中', weight:'', name:'', ddl:'', score:'', fileCount:0 });
+                renderAssessmentTable(); renderPreview();
+            });
+            document.getElementById('clearAssessmentBtn').addEventListener('click', ()=>{
+                assessmentData = []; renderAssessmentTable(); renderPreview();
+            });
+            const aBody = document.getElementById('assessmentBody');
+            aBody.addEventListener('click', e => {
+                const del = e.target.closest('.delete-row');
+                if (del) { assessmentData.splice(parseInt(del.dataset.idx, 10), 1); renderAssessmentTable(); renderPreview(); }
+            });
+            aBody.addEventListener('input', e => {
+                const inp = e.target;
+                if (inp.dataset.idx !== undefined) {
+                    const idx = parseInt(inp.dataset.idx, 10);
+                    if (!assessmentData[idx]) return;
+                    const field = inp.dataset.field;
+                    assessmentData[idx][field] = (field === 'fileCount') ? (parseInt(inp.value,10)||0) : inp.value;
+                    if (field === 'weight' || field === 'score') {
+                        const label = document.getElementById('earnedTotalLabel');
+                        if (label) label.textContent = `· 当前已获得总分 ${computeEarnedTotal()}`;
+                    }
+                    renderPreview();
+                }
+            });
+            aBody.addEventListener('change', e => {
+                const sel = e.target;
+                if (sel.tagName === 'SELECT' && sel.dataset.idx !== undefined) {
+                    assessmentData[parseInt(sel.dataset.idx,10)].status = sel.value;
+                    renderPreview();
+                }
+            });
+
+            document.getElementById('polishFeedbackBtn').addEventListener('click', performPolishFeedback);
+            document.getElementById('generateFeedbackBtn').addEventListener('click', performGenerateFeedback);
             document.getElementById('refreshPreviewBtn').addEventListener('click', renderPreview);
             document.getElementById('exportImageBtn').addEventListener('click', exportCurrentReport);
         }
