@@ -456,8 +456,8 @@
         .progress-labels {
             display: flex;
             justify-content: space-between;
-            font-size: 14px;
-            color: #666;
+            font-size: 18px;
+            color: #475569;
         }
         .progress-labels .progress-used { font-weight: 700; }
         .progress-labels .progress-remain { font-weight: 700; color: #dc2626; }
@@ -2193,6 +2193,13 @@
                                 });
                             if (baked !== bi) node.style.backgroundImage = baked;
                         });
+                        // 进度条：html2canvas 会放大 ::after 高光的半透明白色、以及轨道的 inset 阴影，
+                        // 导出后顶部发白、灰色轨道偏暗。克隆里去掉这两个效果，与实时预览对齐。
+                        const barBg = clonedDoc.querySelector('.progress-bar-bg');
+                        if (barBg) barBg.style.boxShadow = 'none';
+                        const progressFix = clonedDoc.createElement('style');
+                        progressFix.textContent = '.progress-fill::after { display: none !important; }';
+                        clonedDoc.head.appendChild(progressFix);
                     }
                 });
                 const link = document.createElement('a');
