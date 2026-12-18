@@ -113,13 +113,11 @@ export async function onRequestPost(context) {
 请从这些考核项进度截图或文档中，提取每一个考核项（assignment），返回 JSON。
 
 每个考核项包含以下字段：
-- status: 状态，只能是"已完成"、"进行中"或"锁定中"三者之一。根据截图里的状态徽章判断；若没有徽章但有分数则视为"已完成"，若有明确 DDL 且无分数则视为"进行中"，其余视为"锁定中"。
+- status: 状态，只能是"已完成"、"进行中"或"未开始"三者之一。根据截图里的状态徽章判断；若截图写"锁定中"也统一输出"未开始"；若没有徽章但有分数则视为"已完成"，若有明确 DDL 且无分数则视为"进行中"，其余视为"未开始"。
 - weight: 权重百分比字符串，例如 "15%"、"5%"。没有就留空字符串。
 - name: 考核项名称，例如 "Quiz 1-In-person written or creative task"、"Final exam-Written exam"。保留原文。
-- taskType: 任务种类，例如 "weekly quiz/homework"、"Essay/report/portfolio/assignment"、"Exam"。没有就留空字符串。
 - ddl: 官方截止时间原文，例如 "2026-09-09 23:59:00(week6)"。没有具体时间但写了周次就保留周次，例如 "(week6)"。没有就留空字符串。
 - score: 分数。已出分就填数字字符串，例如 "95"；没出分就留空字符串 ""。绝对不要把"未出分"当成具体分数编造。
-- fileCount: 任务文件数量，整数。没有就填 0。
 
 当前表单上下文：
 ${JSON.stringify(body.context || {}, null, 2)}
@@ -136,10 +134,8 @@ ${JSON.stringify(body.context || {}, null, 2)}
       "status": "已完成",
       "weight": "15%",
       "name": "",
-      "taskType": "",
       "ddl": "",
-      "score": "",
-      "fileCount": 0
+      "score": ""
     }
   ]
 }`;
@@ -148,18 +144,16 @@ ${JSON.stringify(body.context || {}, null, 2)}
         const rawItems = Array.isArray(result.items) ? result.items : [];
         const items = rawItems.filter(it => it && typeof it === 'object').map(it => {
             let status = typeof it.status === 'string' ? it.status.trim() : '';
-            if (!['已完成', '进行中', '锁定中'].includes(status)) {
-                status = (parseFloat(it.score) >= 0 && String(it.score).trim() !== '') ? '已完成' : '锁定中';
+            if (status === '锁定中') status = '未开始';
+            if (!['已完成', '进行中', '未开始'].includes(status)) {
+                status = (parseFloat(it.score) >= 0 && String(it.score).trim() !== '') ? '已完成' : '未开始';
             }
-            const fc = Number(it.fileCount);
             return {
                 status,
                 weight: typeof it.weight === 'string' ? it.weight : (it.weight != null ? String(it.weight) : ''),
                 name: typeof it.name === 'string' ? it.name : '',
-                taskType: typeof it.taskType === 'string' ? it.taskType : '',
                 ddl: typeof it.ddl === 'string' ? it.ddl : '',
-                score: (it.score != null && String(it.score).trim() !== '') ? String(it.score) : '',
-                fileCount: Number.isFinite(fc) && fc >= 0 ? Math.round(fc) : 0
+                score: (it.score != null && String(it.score).trim() !== '') ? String(it.score) : ''
             };
         });
 

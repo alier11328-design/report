@@ -1256,6 +1256,84 @@ ${JSON.stringify(req.body?.context || {}, null, 2)}
     }
 });
 
+// 周期反馈「考核项进度」识别：与 functions/api/ai/period-feedback/assessment.js 的提示词和清洗规则保持一致
+function normalizeAssessmentItems(rawItems) {
+    if (!Array.isArray(rawItems)) return [];
+    return rawItems.filter(it => it && typeof it === 'object').map(it => {
+        let status = typeof it.status === 'string' ? it.status.trim() : '';
+        if (status === '锁定中') status = '未开始';
+        if (!['已完成', '进行中', '未开始'].includes(status)) {
+            status = (parseFloat(it.score) >= 0 && String(it.score).trim() !== '') ? '已完成' : '未开始';
+        }
+        return {
+            status,
+            weight: typeof it.weight === 'string' ? it.weight : (it.weight != null ? String(it.weight) : ''),
+            name: typeof it.name === 'string' ? it.name : '',
+            ddl: typeof it.ddl === 'string' ? it.ddl : '',
+            score: (it.score != null && String(it.score).trim() !== '') ? String(it.score) : ''
+        };
+    });
+}
+
+function computeAssessmentEarnedTotal(items) {
+    let sum = 0;
+    for (const it of items) {
+        const score = parseFloat(it.score);
+        if (!Number.isFinite(score)) continue;
+        const w = parseFloat(String(it.weight || '').replace('%', ''));
+        if (!Number.isFinite(w)) continue;
+        sum += score * (w / 100);
+    }
+    return Math.round(sum * 100) / 100;
+}
+
+app.post('/api/ai/period-feedback/assessment', async (req, res, next) => {
+    try {
+        const images = Array.isArray(req.body?.images) ? req.body.images : [];
+        const textBlocks = Array.isArray(req.body?.textBlocks) ? req.body.textBlocks : [];
+        if (!images.length && !textBlocks.length) {
+            return res.status(400).json({ error: '请先上传考核项进度截图或文档' });
+        }
+
+        const prompt = `
+请从这些考核项进度截图或文档中，提取每一个考核项（assignment），返回 JSON。
+
+每个考核项包含以下字段：
+- status: 状态，只能是"已完成"、"进行中"或"未开始"三者之一。根据截图里的状态徽章判断；若截图写"锁定中"也统一输出"未开始"；若没有徽章但有分数则视为"已完成"，若有明确 DDL 且无分数则视为"进行中"，其余视为"未开始"。
+- weight: 权重百分比字符串，例如 "15%"、"5%"。没有就留空字符串。
+- name: 考核项名称，例如 "Quiz 1-In-person written or creative task"、"Final exam-Written exam"。保留原文。
+- ddl: 官方截止时间原文，例如 "2026-09-09 23:59:00(week6)"。没有具体时间但写了周次就保留周次，例如 "(week6)"。没有就留空字符串。
+- score: 分数。已出分就填数字字符串，例如 "95"；没出分就留空字符串 ""。绝对不要把"未出分"当成具体分数编造。
+
+当前表单上下文：
+${JSON.stringify(req.body?.context || {}, null, 2)}
+
+要求：
+1. 逐项提取，一项都不能漏；保留原始名称、权重、DDL、状态的写法。
+2. 不要编造材料里没有的分数、日期、权重或数量。
+3. 按截图里从上到下的顺序输出。
+
+输出严格 JSON：
+{
+  "items": [
+    {
+      "status": "已完成",
+      "weight": "15%",
+      "name": "",
+      "ddl": "",
+      "score": ""
+    }
+  ]
+}`;
+
+        const result = await askQwenForJson({ prompt, images, textBlocks });
+        const items = normalizeAssessmentItems(result.items);
+        res.json({ data: { items, earnedTotal: computeAssessmentEarnedTotal(items) } });
+    } catch (error) {
+        next(error);
+    }
+});
+
 app.post('/api/ai/period-feedback/feedback', async (req, res, next) => {
     try {
         const images = Array.isArray(req.body?.images) ? req.body.images : [];
@@ -1304,6 +1382,117 @@ C. 语气是任课老师在写给家长/学生的阶段评语：肯定要具体�
                 suggestion: normalizeString(result.suggestion)
             }
         });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// 周期反馈「讲师反馈」内容润色：与 functions/api/ai/period-feedback/feedback-polish.js 的提示词保持一致
+app.post('/api/ai/period-feedback/feedback-polish', async (req, res, next) => {
+    try {
+        const rawBlocks = Array.isArray(req.body?.blocks) ? req.body.blocks : [];
+        const blocks = rawBlocks
+            .filter(b => b && (b.type === 'title' || b.type === 'body') && typeof b.text === 'string' && b.text.trim())
+            .map(b => ({ type: b.type, text: b.text.trim() }));
+        if (!blocks.length) {
+            return res.status(400).json({ error: '编辑框还没有内容，请先输入讲师反馈再润色' });
+        }
+
+        const prompt = `
+你是一位资深的教辅报告文字编辑。下面是一位辅导老师写给家长/学生的阶段性「讲师反馈」草稿，通常是口语化、零散的想法。请把它改写成一段正式、流畅、专业的书面报告文字，可以直接放进报告里给家长/学生阅读。
+
+【改写方式】
+1. 口语转书面：把口语、碎片化的说法改成规范的书面语。例如："还差一章就讲完了"→"还剩下最后一章待讲授"；"就是final复习了"→"进入期末 Final 总复习阶段"；"像课后的作业正确率都可以达到80%左右"→"课后作业正确率能够稳定维持在 80% 左右"。忽略"润色一下"这类指令性词语，不要写进结果。
+2. 逻辑重组：按"课程进度 → 学生掌握情况 → 待定事项/影响因素 → 后续规划安排"的顺序组织内容，让行文层次清晰、衔接自然；不必拘泥于原文的语序。
+3. 适度展开：在忠实原文信息的前提下，可以补充过渡句、衔接语和合理的方向性延伸（例如后续安排的目的、等待期间的措施），让内容更完整连贯，篇幅可以比原文略长。
+4. 口吻：客观、正式、面向家长与学生，避免第一人称和聊天式语气。
+
+【参考范例】
+输入："目前学生还差一章就讲完了，就可以开始总复习了，就是final复习了。但是他的期末时间还没有确定。目前同学掌握的情况还不错，像课后的作业正确率都可以达到80%左右。"
+输出："目前本学期的课程内容还剩下最后一章待讲授，完成该章节后即可进入期末 Final 总复习阶段。从现阶段的学习情况来看，学生整体掌握情况较为不错，课后作业正确率能够稳定维持在 80% 左右，对于已学知识点的理解和运用表现较好。由于学生的期末考试时间暂时还没有确定，后续的复习节奏与课时安排需要等考试时间确认后再进行针对性规划；在等待期间，会继续推进剩余章节的教学，同时保持日常练习与知识巩固，为后续期末复习做好铺垫。"
+范例要点：把每个零散信息点都展开成完整正式的表述；"时间未定"要写出它对后续安排的影响以及等待期间的应对；"掌握情况不错"要补一句具体支撑；润色后篇幅明显长于原文是正常的、期望的，不要压缩回去。
+
+【严格约束】
+1. 原文中的数字、百分比、时间、课程名、章节名、专业术语必须原样保留，一个都不能删改。
+2. 不得编造原文没有的具体事实、数字、日期、人名、课程名或知识点；但基于原文已有信息（如"还有一章未讲完""考试时间未定"）推导出的后续安排、复习节奏、等待期间的应对措施，属于合理展开，应当写出来，不算编造。
+3. 原文提到的全部要点（课程进度、掌握情况、正确率、考试时间、后续安排等）都要覆盖，不能遗漏。
+4. 不要 Markdown 符号、不要 ** 加粗标记、不要 HTML 标签、不要表格或分点编号列表。
+
+【结构】
+保持 title / body 块结构；原文只有 body 时只输出一个 body，不要新增 title 块或小标题。
+
+当前表单上下文（仅作背景，不要据此新增内容）：
+${JSON.stringify(req.body?.context || {}, null, 2)}
+
+待润色的讲师反馈（feedbackBlocks）：
+${JSON.stringify(blocks, null, 2)}
+
+输出严格 JSON（字段名固定）：
+{
+  "feedbackBlocks": [
+    { "type": "title", "text": "" },
+    { "type": "body", "text": "" }
+  ]
+}`;
+
+        const result = await askQwenForJson({ prompt, temperature: 0.3 });
+        const polished = Array.isArray(result.feedbackBlocks) ? result.feedbackBlocks
+            .filter(b => b && (b.type === 'title' || b.type === 'body') && b.text && String(b.text).trim())
+            .map(b => ({ type: b.type, text: String(b.text).trim() })) : [];
+        if (!polished.length) {
+            return res.status(500).json({ error: '润色结果为空，请重试' });
+        }
+        res.json({ data: { feedbackBlocks: polished } });
+    } catch (error) {
+        next(error);
+    }
+});
+
+// 周期反馈「讲师反馈」格式润色：AI 在理解文本的基础上挑 2-3 处重点，返回原文连续片段供前端定位标注
+app.post('/api/ai/period-feedback/feedback-format', async (req, res, next) => {
+    try {
+        const rawBlocks = Array.isArray(req.body?.blocks) ? req.body.blocks : [];
+        const blocks = rawBlocks
+            .filter(b => b && typeof b.text === 'string' && b.text.trim())
+            .map(b => ({ type: b.type === 'title' ? 'title' : 'body', text: b.text.trim() }));
+        if (!blocks.length) {
+            return res.status(400).json({ error: '编辑框还没有内容，请先输入讲师反馈再进行格式润色' });
+        }
+
+        const prompt = `
+你是教辅报告的排版编辑。下面是一段已经写好的「讲师反馈」正文。请通读并理解内容，从中挑出最值得突出的 2~3 处重点，用于加粗或标红，让家长一眼抓住关键信息。
+
+【挑选规则】
+1. 全文只挑 2~3 处，宁少勿多，绝不能满屏都是重点。没有合适的话可以只挑 1 处。
+2. 挑完整的短语或短句，不要只挑两三个字。例如挑"学生整体掌握情况较为不错"而不是"掌握"；挑关键数字"80%"这种本身就短的单位可以单独挑。
+3. 优先考虑这几类：
+   - 一句核心评价或结论（学生表现、掌握情况）→ style 用 "bold"
+   - 关键数字、百分比、课时、正确率 → style 用 "red"
+   - 最重要的一个风险或待办结论（如时间未定、需要针对性规划）→ style 用 "both"（加粗且标红），全文最多一处
+4. text 必须是下面原文中一字不差连续出现的一段文字，用于程序精确定位；不要改写、不要加标点、不要合并不相邻的文字。
+5. 不要标：阶段词（目前/现阶段/接下来）、单纯的时间词、连接词、人名、课程名、章节名。
+6. 每处重点互不重叠。style 只能是 "bold"、"red"、"both" 三者之一。
+
+待标注的讲师反馈（feedbackBlocks）：
+${JSON.stringify(blocks, null, 2)}
+
+输出严格 JSON（字段名固定）：
+{
+  "highlights": [
+    { "text": "原文连续片段", "style": "bold" },
+    { "text": "原文连续片段", "style": "red" }
+  ]
+}`;
+
+        const result = await askQwenForJson({ prompt, temperature: 0.2 });
+        const highlights = Array.isArray(result.highlights) ? result.highlights
+            .filter(h => h && typeof h.text === 'string' && h.text.trim() && ['bold', 'red', 'both'].includes(h.style))
+            .slice(0, 3)
+            .map(h => ({ text: h.text.trim(), style: h.style })) : [];
+        if (!highlights.length) {
+            return res.status(500).json({ error: '格式润色结果为空，请重试' });
+        }
+        res.json({ data: { highlights } });
     } catch (error) {
         next(error);
     }

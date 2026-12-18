@@ -130,6 +130,11 @@
             outline: none;
             box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.08);
         }
+        .hours-toggle {
+            display: flex; align-items: center; gap: 6px;
+            margin: -6px 0 10px; font-size: 12px; color: #475569; cursor: pointer;
+        }
+        .hours-toggle input { width: 14px; height: 14px; accent-color: var(--primary-color); }
         .btn {
             background: white;
             border: 1px solid #dbe2ea;
@@ -430,6 +435,7 @@
             color: #666;
         }
 
+        .schedule-section { margin-top: 40px; }
         .schedule-table {
             width: 100%;
             border-collapse: collapse;
@@ -583,18 +589,24 @@
         .rich-toolbar button:hover { background: var(--primary-bg-hover); }
         .rich-toolbar button.active { background: var(--primary-color); color: white; }
         .rich-toolbar .rt-sep { width: 1px; height: 20px; background: #cbd5e1; margin: 0 2px; }
-        .rich-toolbar select, .rich-toolbar input[type=color] {
+        .rich-toolbar select {
             border: 1px solid #e2e8f0; border-radius: 6px; height: 28px;
             font-size: 13px; background: white; padding: 0 4px; cursor: pointer;
         }
+        .rich-toolbar .color-swatch { display: flex; align-items: center; justify-content: center; padding: 4px 6px; }
+        .rich-toolbar .color-swatch span { width: 16px; height: 16px; border-radius: 50%; display: block; }
+        .rich-toolbar .swatch-black span { background: #000000; box-shadow: inset 0 0 0 1px #d1d9e0; }
+        .rich-toolbar .swatch-theme span { background: var(--primary-color); }
         .rich-editor {
             width: 100%; min-height: 150px; max-height: 340px; overflow-y: auto;
             padding: 12px 14px; border: 1.5px solid #e2e8f0; border-radius: 0 0 12px 12px;
-            font-size: 14px; line-height: 1.7; background: white; outline: none;
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+            font-size: 15px; line-height: 2; letter-spacing: 0.5px;
+            background: white; outline: none;
         }
         .rich-editor:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px rgba(var(--primary-rgb),0.08); }
         .rich-editor h4 { font-size: 16px; font-weight: 700; margin: 10px 0 6px; color: #1e293b; }
-        .rich-editor p { margin: 0 0 8px; }
+        .rich-editor p { margin: 0 0 10px; }
         .rich-editor:empty:before { content: attr(data-placeholder); color: #94a3b8; }
 
         /* ===== 学生表现编辑 ===== */
@@ -611,11 +623,11 @@
         .inline-form input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--primary-color); }
 
         /* ===== 考核项编辑表格 ===== */
-        .assess-edit-table { width: 100%; border-collapse: collapse; font-size: 12px; background: white; border-radius: 10px; overflow: hidden; }
+        .assess-edit-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; background: white; border-radius: 10px; overflow: hidden; }
         .assess-edit-table th { background: linear-gradient(135deg, #2b3a4d, #1e293b); color: white; padding: 6px 3px; font-size: 11px; white-space: nowrap; }
         .assess-edit-table td { padding: 4px 2px; border-bottom: 1px solid #eef2f6; text-align: center; }
         .assess-edit-table input, .assess-edit-table select {
-            width: 100%; padding: 4px; border: 1px solid #d1d9e0; border-radius: 5px;
+            width: 100%; padding: 4px 2px; border: 1px solid #d1d9e0; border-radius: 5px;
             font-size: 11px; text-align: center;
         }
         .assess-edit-table input.txt { text-align: left; }
@@ -681,36 +693,72 @@
             background: linear-gradient(135deg, rgba(var(--primary-rgb),0.16), rgba(var(--primary-rgb),0.04));
         }
 
-        /* ===== 预览：考核项进度 ===== */
-        .earned-total {
-            display: inline-block; color: var(--primary-color);
-            background: linear-gradient(135deg, rgba(var(--primary-rgb),0.14), rgba(var(--primary-rgb),0.04));
-            border: 1px solid rgba(var(--primary-rgb),0.18);
-            font-weight: 700; padding: 7px 16px; border-radius: 24px; margin: 4px 0 14px; font-size: 14px;
-            box-shadow: 0 2px 8px rgba(var(--primary-rgb),0.08);
+        /* ===== 预览：考核项进度（时间轴卡片） ===== */
+        .ac-summary {
+            display: flex; align-items: center; gap: 18px;
+            padding: 12px 16px; margin: 0 0 14px;
+            border: 1px solid rgba(var(--primary-rgb),0.14); border-radius: 14px;
+            background: linear-gradient(120deg, rgba(var(--primary-rgb),0.08), #ffffff 72%);
         }
-        .assessment-card {
-            border: 1px solid rgba(var(--primary-rgb),0.12); border-radius: 12px; padding: 11px 15px; margin-bottom: 10px;
-            background: linear-gradient(135deg, #ffffff, rgba(var(--primary-rgb),0.035));
+        .ac-summary-block { display: flex; flex-direction: column; gap: 3px; }
+        .ac-summary-label { font-size: 11px; color: #64748b; letter-spacing: 0.4px; white-space: nowrap; }
+        .ac-summary-value { font-size: 14px; font-weight: 600; color: #334155; white-space: nowrap; }
+        .ac-summary-value b { font-size: 20px; font-weight: 800; color: var(--primary-color); margin-right: 2px; }
+        .ac-summary-track { flex: 1; height: 8px; border-radius: 8px; background: #e8edf3; overflow: hidden; display: flex; }
+        .ac-seg { height: 100%; }
+        .ac-seg.done { background: linear-gradient(90deg, var(--primary-light), var(--primary-color)); }
+        .ac-seg.ongoing { background: linear-gradient(90deg, #fbbf24, #d97706); }
+        .ac-seg.pending { background: #cbd5e1; }
+        .ac-summary-total { text-align: right; min-width: 110px; }
+        .ac-total-value { font-size: 20px; font-weight: 800; color: var(--primary-color); line-height: 1.1; }
+
+        .ac-timeline { display: flex; flex-direction: column; }
+        .ac-row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: stretch; padding-bottom: 12px; }
+        .ac-row:last-child { padding-bottom: 0; }
+        .ac-rail { display: flex; flex-direction: column; align-items: center; }
+        .ac-dot {
+            width: 28px; height: 28px; border-radius: 50%; flex: none;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; color: #fff; box-shadow: 0 3px 8px rgba(15,23,42,0.14);
+        }
+        .ac-dot.done { background: linear-gradient(135deg, var(--primary-light), var(--primary-color)); }
+        .ac-dot.ongoing { background: linear-gradient(135deg, #fbbf24, #d97706); }
+        .ac-dot.pending { background: linear-gradient(135deg, #cbd5e1, #94a3b8); }
+        .ac-line { flex: 1; width: 2px; min-height: 12px; margin-top: 4px; background: linear-gradient(180deg, rgba(148,163,184,0.45), rgba(148,163,184,0.10)); }
+        .ac-row:last-child .ac-line { display: none; }
+        .ac-card {
+            border: 1px solid rgba(var(--primary-rgb),0.12); border-radius: 12px;
+            padding: 10px 14px; background: linear-gradient(135deg, #ffffff, rgba(var(--primary-rgb),0.035));
             box-shadow: 0 3px 10px rgba(30,41,59,0.04);
-            transition: box-shadow 0.2s, transform 0.2s;
         }
-        .assessment-card:hover { box-shadow: 0 7px 16px rgba(30,41,59,0.08); transform: translateX(2px); }
-        .assessment-card .ac-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .ac-status { display: inline-flex; align-items: center; gap: 4px; padding: 3px 11px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-        .ac-status.done { background: linear-gradient(135deg, #eef2ff, #e0e7ff); color: #4f46e5; }
-        .ac-status.ongoing { background: linear-gradient(135deg, #fef9c3, #fef3c7); color: #b45309; }
-        .ac-status.locked { background: linear-gradient(135deg, #f1f5f9, #e2e8f0); color: #64748b; }
-        .ac-name { font-weight: 700; color: #1e293b; font-size: 14px; }
-        .ac-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font-size: 12px; color: #64748b; }
-        .ac-meta b { color: #334155; font-weight: 600; }
-        .ac-score { color: var(--primary-color); font-weight: 600; }
-        .ac-score.missing { color: #94a3b8; font-weight: 400; }
+        .ac-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ac-status { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+        .ac-status.done { background: rgba(var(--primary-rgb),0.10); color: var(--primary-color); }
+        .ac-status.ongoing { background: #fef3c7; color: #b45309; }
+        .ac-status.pending { background: #f1f5f9; color: #64748b; }
+        .ac-name { font-weight: 700; color: #1e293b; font-size: 14px; line-height: 1.4; }
+        .ac-meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; color: #64748b; }
+        .ac-meta i { color: #94a3b8; }
+        .ac-metrics { display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 6px; padding-right: 2px; }
+        .ac-weight {
+            font-size: 11px; font-weight: 700; color: var(--primary-color); white-space: nowrap;
+            background: rgba(var(--primary-rgb),0.08); border: 1px solid rgba(var(--primary-rgb),0.14);
+            padding: 2px 9px; border-radius: 20px;
+        }
+        .ac-score { font-size: 19px; font-weight: 800; color: var(--primary-color); white-space: nowrap; line-height: 1.1; }
+        .ac-score small { font-size: 11px; font-weight: 600; margin-left: 2px; }
+        .ac-score.missing { font-size: 12px; font-weight: 600; color: #94a3b8; }
+        .ac-empty { padding: 18px; text-align: center; color: #94a3b8; font-size: 13px; background: #f8fafc; border-radius: 12px; border: 1px dashed #dbe3ec; }
 
         /* ===== 预览：讲师反馈富文本 ===== */
-        .rich-view h4 { color: var(--primary-color); font-size: 16px; margin: 14px 0 6px; }
-        .rich-view p { margin: 0 0 8px; line-height: 1.8; color: #2c3e44; }
-        .rich-view ul, .rich-view ol { margin: 6px 0 10px 22px; color: #2c3e44; line-height: 1.8; }
+        .rich-view {
+            font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', sans-serif;
+            font-size: 15px; line-height: 2; letter-spacing: 0.5px; color: #2c3e44;
+        }
+        .rich-view * { font-family: inherit; }
+        .rich-view h4 { color: var(--primary-color); font-size: 16px; margin: 14px 0 6px; letter-spacing: 0; }
+        .rich-view p { margin: 0 0 10px; line-height: inherit; color: inherit; }
+        .rich-view ul, .rich-view ol { margin: 6px 0 10px 22px; color: inherit; line-height: inherit; }
     </style>
 </head>
 <body>
@@ -730,7 +778,7 @@
         let feedbackListUrls = [];
         let assessmentListUrls = [];
         let basicListUrls = [];
-        let assessmentData = [];       // [{status,weight,name,taskType,ddl,score,fileCount}]
+        let assessmentData = [];       // [{status,weight,name,ddl,score}]
 
         let lastHoveredPasteArea = 'schedule';
         let currentTheme = 'red';
@@ -937,6 +985,7 @@
                                 <input type="number" step="0.01" id="totalHoursInp" value="" placeholder="20">
                             </div>
                         </div>
+                        <label class="hours-toggle"><input type="checkbox" id="showHoursChk" checked> 预览显示「已消耗课时 / 剩余课时」</label>
 
                         <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-tasks"></i> 考核项进度</div>
                         <div class="paste-area" id="assessmentPasteArea">
@@ -961,7 +1010,15 @@
                         </div>
                         <div style="overflow-x:auto;">
                             <table class="assess-edit-table" id="assessmentTable">
-                                <thead><tr><th>状态</th><th>权重</th><th>名称</th><th>DDL</th><th>分数</th><th>文件数</th><th></th></tr></thead>
+                                <colgroup>
+                                    <col style="width:16%">
+                                    <col style="width:13%">
+                                    <col>
+                                    <col>
+                                    <col style="width:14%">
+                                    <col style="width:5%">
+                                </colgroup>
+                                <thead><tr><th>状态</th><th>权重</th><th>名称</th><th>DDL</th><th>分数</th><th></th></tr></thead>
                                 <tbody id="assessmentBody"></tbody>
                             </table>
                         </div>
@@ -1032,9 +1089,14 @@
 
                         <div class="form-section-title" style="margin-top:30px;"><i class="fas fa-comment-dots"></i> 讲师反馈</div>
                         <div class="rich-toolbar" id="feedbackToolbar">
-                            <select id="richFormatSel" title="标题/正文">
-                                <option value="p">正文</option>
-                                <option value="h4">标题</option>
+                            <select id="richFontSizeSel" title="字号">
+                                <option value="">字号</option>
+                                <option value="12">12px</option>
+                                <option value="14">14px</option>
+                                <option value="16">16px</option>
+                                <option value="18">18px</option>
+                                <option value="20">20px</option>
+                                <option value="24">24px</option>
                             </select>
                             <span class="rt-sep"></span>
                             <button type="button" data-cmd="bold" title="加粗"><i class="fas fa-bold"></i></button>
@@ -1044,12 +1106,13 @@
                             <button type="button" data-cmd="insertUnorderedList" title="无序列表"><i class="fas fa-list-ul"></i></button>
                             <button type="button" data-cmd="insertOrderedList" title="有序列表"><i class="fas fa-list-ol"></i></button>
                             <span class="rt-sep"></span>
-                            <input type="color" id="richColorInput" value="#BF2A32" title="字体颜色">
-                            <button type="button" id="richColorClear" title="默认颜色"><i class="fas fa-eraser"></i></button>
+                            <button type="button" class="color-swatch swatch-black" id="richColorBlack" title="黑色"><span></span></button>
+                            <button type="button" class="color-swatch swatch-theme" id="richColorTheme" title="主题色"><span></span></button>
                         </div>
-                        <div class="rich-editor" id="feedbackRichEditor" contenteditable="true" data-placeholder="输入讲师反馈，或通过上方 AI 识别填充；可选中文字后设置加粗、颜色、标题"></div>
+                        <div class="rich-editor" id="feedbackRichEditor" contenteditable="true" data-placeholder="输入讲师反馈，或通过上方 AI 识别填充；可选中文字后设置加粗、颜色、字号"></div>
                         <div style="display:flex; gap:8px; margin:8px 0 4px;">
-                            <button class="btn btn-sm" id="polishFeedbackBtn"><i class="fas fa-magic"></i> 润色</button>
+                            <button class="btn btn-sm" id="formatFeedbackBtn"><i class="fas fa-highlighter"></i> 格式润色</button>
+                            <button class="btn btn-sm" id="polishFeedbackBtn"><i class="fas fa-magic"></i> 内容润色</button>
                             <button class="btn btn-sm" id="generateFeedbackBtn"><i class="fas fa-wand-magic-sparkles"></i> 自动生成</button>
                         </div>
                         <div id="feedbackToolStatus" class="status-tip" style="min-height:18px;"></div>
@@ -1109,18 +1172,18 @@
             if (!tbody) return;
             let html = '';
             assessmentData.forEach((it, idx) => {
-                const statusOpts = ['已完成', '进行中', '锁定中'].map(s => `<option value="${s}" ${it.status === s ? 'selected' : ''}>${s}</option>`).join('');
+                const curStatus = it.status === '锁定中' ? '未开始' : it.status;
+                const statusOpts = ['已完成', '进行中', '未开始'].map(s => `<option value="${s}" ${curStatus === s ? 'selected' : ''}>${s}</option>`).join('');
                 html += `<tr>
                     <td><select data-idx="${idx}" data-field="status">${statusOpts}</select></td>
                     <td><input type="text" value="${escapeHtml(it.weight||'')}" data-idx="${idx}" data-field="weight" placeholder="15%"></td>
                     <td><input type="text" class="txt" value="${escapeHtml(it.name||'')}" data-idx="${idx}" data-field="name" placeholder="考核项名称"></td>
                     <td><input type="text" class="txt" value="${escapeHtml(it.ddl||'')}" data-idx="${idx}" data-field="ddl" placeholder="2026-09-09 (week6)"></td>
-                    <td><input type="text" value="${escapeHtml(it.score||'')}" data-idx="${idx}" data-field="score" placeholder="分数/留空"></td>
-                    <td><input type="number" min="0" value="${it.fileCount||0}" data-idx="${idx}" data-field="fileCount"></td>
+                    <td><input type="text" value="${escapeHtml(it.score||'')}" data-idx="${idx}" data-field="score" placeholder="分数"></td>
                     <td><span class="delete-row" data-idx="${idx}"><i class="fas fa-times-circle"></i></span></td>
                 </tr>`;
             });
-            tbody.innerHTML = html || '<tr><td colspan="7" style="padding:12px;text-align:center; color:#94a3b8;">暂无考核项，可手动添加或AI识别</td></tr>';
+            tbody.innerHTML = html || '<tr><td colspan="6" style="padding:12px;text-align:center; color:#94a3b8;">暂无考核项，可手动添加或AI识别</td></tr>';
             const label = document.getElementById('earnedTotalLabel');
             if (label) label.textContent = assessmentData.length ? `· 当前已获得总分 ${computeEarnedTotal()}` : '';
         }
@@ -1282,6 +1345,7 @@
             const course = document.getElementById('courseNameInp')?.value || '课程名称';
             const teacher = document.getElementById('teacherNameInp')?.value || '讲师';
             const used = parseFloat(document.getElementById('usedHoursInp')?.value) || 0;
+            const showHours = document.getElementById('showHoursChk')?.checked !== false;
             
             const showTotalAndProgress = (tutorType === 'package');
             const total = showTotalAndProgress ? (parseFloat(document.getElementById('totalHoursInp')?.value) || 0) : 0;
@@ -1323,15 +1387,15 @@
             const infoCards = showTotalAndProgress ? `
                 <div class="info-tile"><h3><i class="fas fa-book"></i> 课程名称</h3><p>${escapeHtml(course)}</p></div>
                 <div class="info-tile"><h3><i class="fas fa-chalkboard-teacher"></i> 讲师</h3><p>${escapeHtml(teacher)}</p></div>
-                <div class="info-tile"><h3><i class="fas fa-clock"></i> 已消耗课时</h3><p>${used.toFixed(2)} 小时</p></div>
-                <div class="info-tile"><h3><i class="fas fa-hourglass-half"></i> 剩余课时</h3><p>${remaining.toFixed(2)} 小时</p></div>
+                ${showHours ? `<div class="info-tile"><h3><i class="fas fa-clock"></i> 已消耗课时</h3><p>${used.toFixed(2)} 小时</p></div>` : ''}
+                ${showHours ? `<div class="info-tile"><h3><i class="fas fa-hourglass-half"></i> 剩余课时</h3><p>${remaining.toFixed(2)} 小时</p></div>` : ''}
             ` : `
                 <div class="info-tile1"><h3><i class="fas fa-book-open"></i> 课程名称</h3><p>${escapeHtml(course)}</p></div>
                 <div class="info-tile1"><h3><i class="fas fa-chalkboard-user"></i> 讲师</h3><p>${escapeHtml(teacher)}</p></div>
-                <div class="info-tile1 hours-highlight"><h3><i class="fas fa-hourglass-half"></i> 已消耗课时</h3><p>${used.toFixed(2)} 小时</p></div>
+                ${showHours ? `<div class="info-tile1 hours-highlight"><h3><i class="fas fa-hourglass-half"></i> 已消耗课时</h3><p>${used.toFixed(2)} 小时</p></div>` : ''}
             `;
 
-            const progressHtml = showTotalAndProgress ? `
+            const progressHtml = showTotalAndProgress && showHours ? `
                 <div class="progress-wrap">
                     <div class="progress-bar-bg"><div class="progress-fill" style="width:${percent}%;"></div></div>
                     <div class="progress-labels">
@@ -1362,36 +1426,65 @@
                 </div>
             `;
 
-            // ===== 考核项进度 HTML =====
-            let assessmentCards = '';
+            // ===== 考核项进度 HTML（时间轴卡片）=====
+            let assessmentRows = '';
+            let doneCount = 0, ongoingCount = 0, pendingCount = 0;
             assessmentData.forEach(it => {
-                const statusClass = it.status === '已完成' ? 'done' : (it.status === '进行中' ? 'ongoing' : 'locked');
-                const statusIcon = it.status === '已完成' ? 'fas fa-check' : (it.status === '进行中' ? 'fas fa-spinner' : 'fas fa-lock');
+                const status = (it.status === '锁定中') ? '未开始' : (it.status || '未开始');
+                const kind = status === '已完成' ? 'done' : (status === '进行中' ? 'ongoing' : 'pending');
+                const statusIcon = status === '已完成' ? 'fas fa-check' : (status === '进行中' ? 'fas fa-spinner' : 'fas fa-clock');
+                if (kind === 'done') doneCount++;
+                else if (kind === 'ongoing') ongoingCount++;
+                else pendingCount++;
                 const scoreHtml = (it.score !== '' && it.score != null)
-                    ? `<span class="ac-score">${escapeHtml(it.score)} 分</span>`
+                    ? `<span class="ac-score">${escapeHtml(it.score)}<small>分</small></span>`
                     : '<span class="ac-score missing">未出分</span>';
-                const meta = [];
-                if (it.taskType) meta.push(`<span>任务种类 <b>${escapeHtml(it.taskType)}</b></span>`);
-                if (it.ddl) meta.push(`<span>Official DDL（对应学生辅导周） <b>${escapeHtml(it.ddl)}</b></span>`);
-                meta.push(`<span>分数反馈 ${scoreHtml}</span>`);
-                meta.push(`<span>任务文件数量 <b>${parseInt(it.fileCount,10)||0}</b></span>`);
-                const weightHtml = it.weight ? `【${escapeHtml(it.weight)}】` : '';
-                assessmentCards += `
-                    <div class="assessment-card">
-                        <div class="ac-head">
-                            <span class="ac-status ${statusClass}"><i class="${statusIcon}"></i> ${escapeHtml(it.status||'锁定中')}</span>
-                            <span class="ac-name">Assignment: ${weightHtml}${escapeHtml(it.name||'未命名考核项')}</span>
+                const ddlText = it.ddl ? escapeHtml(it.ddl) : '待定';
+                const weightText = it.weight ? escapeHtml(it.weight) : '—';
+                assessmentRows += `
+                    <div class="ac-row">
+                        <div class="ac-rail">
+                            <span class="ac-dot ${kind}"><i class="${statusIcon}"></i></span>
+                            <span class="ac-line"></span>
                         </div>
-                        <div class="ac-meta">${meta.join('')}</div>
+                        <div class="ac-card">
+                            <div class="ac-head">
+                                <span class="ac-status ${kind}">${escapeHtml(status)}</span>
+                                <span class="ac-name">${escapeHtml(it.name||'未命名考核项')}</span>
+                            </div>
+                            <div class="ac-meta"><i class="far fa-calendar-alt"></i><span>Official DDL · ${ddlText}</span></div>
+                        </div>
+                        <div class="ac-metrics">
+                            <span class="ac-weight">权重 ${weightText}</span>
+                            ${scoreHtml}
+                        </div>
                     </div>
                 `;
             });
+            const itemTotal = assessmentData.length;
             const earnedTotal = computeEarnedTotal();
+            const segWidth = n => itemTotal ? `${(n / itemTotal * 100).toFixed(2)}%` : '0%';
+            const summaryHtml = itemTotal ? `
+                <div class="ac-summary">
+                    <div class="ac-summary-block">
+                        <span class="ac-summary-label">完成进度</span>
+                        <span class="ac-summary-value"><b>${doneCount}</b> / ${itemTotal} 项已完成</span>
+                    </div>
+                    <div class="ac-summary-track">
+                        <span class="ac-seg done" style="width:${segWidth(doneCount)}"></span>
+                        <span class="ac-seg ongoing" style="width:${segWidth(ongoingCount)}"></span>
+                        <span class="ac-seg pending" style="width:${segWidth(pendingCount)}"></span>
+                    </div>
+                    <div class="ac-summary-block ac-summary-total">
+                        <span class="ac-summary-label">当前已获得总分</span>
+                        <span class="ac-total-value">${earnedTotal}</span>
+                    </div>
+                </div>` : '';
             const assessmentHtml = `
                 <div class="feedback-block">
                     <h2 class="report-section-title"><i class="fas fa-tasks"></i> 考核项进度</h2>
-                    <div class="earned-total"><i class="fas fa-calculator"></i> 当前已获得总分：${earnedTotal}</div>
-                    ${assessmentCards || '<div style="color:#94a3b8; text-align:center; padding:12px;">暂无考核项</div>'}
+                    ${summaryHtml}
+                    ${assessmentRows ? `<div class="ac-timeline">${assessmentRows}</div>` : '<div class="ac-empty">暂无考核项，可在左侧添加或使用 AI 识别</div>'}
                 </div>
             `;
 
@@ -1695,6 +1788,83 @@
             el.style.color = color || '';
         }
 
+        // 格式润色：让 AI 在理解文本的基础上挑 2-3 个重点，只加粗/标红，不改一个字
+        async function formatPolishFeedback() {
+            const editor = document.getElementById('feedbackRichEditor');
+            const btn = document.getElementById('formatFeedbackBtn');
+            if (!editor || !(editor.innerText || '').trim()) {
+                setFeedbackToolStatus('请先在编辑框输入讲师反馈内容，再进行格式润色', '#ef4444');
+                return;
+            }
+            if (btn && btn.dataset.busy === '1') return;
+            if (btn) { btn.disabled = true; btn.dataset.busy = '1'; btn.style.opacity = '0.6'; }
+            setFeedbackToolStatus('⏳ 正在分析文本重点...');
+            try {
+                const blocks = readEditorBlocks();
+                const data = await window.aiClient.request('/api/ai/period-feedback/feedback-format', { blocks });
+                const highlights = Array.isArray(data.highlights) ? data.highlights : [];
+                if (!highlights.length) {
+                    setFeedbackToolStatus('❌ 未识别到可标注的重点，请重试', '#ef4444');
+                    return;
+                }
+                // 先清掉上一次自动加的格式，保证可重复点击且不会叠加
+                editor.querySelectorAll('[data-auto-format]').forEach(el => {
+                    const parent = el.parentNode;
+                    if (!parent) return;
+                    while (el.firstChild) parent.insertBefore(el.firstChild, el);
+                    parent.removeChild(el);
+                });
+                editor.normalize();
+                applyFormatHighlights(editor, highlights);
+                renderPreview();
+                const count = editor.querySelectorAll('[data-auto-format]').length;
+                setFeedbackToolStatus(`✅ 格式润色完成，已标注 ${count} 处重点（文字未改动）`, '#22c55e');
+            } catch (err) {
+                setFeedbackToolStatus(`❌ ${err.message || '格式润色失败'}`, '#ef4444');
+                console.error('格式润色错误:', err);
+            } finally {
+                if (btn) { btn.disabled = false; delete btn.dataset.busy; btn.style.opacity = ''; }
+            }
+        }
+
+        // 把 AI 返回的重点片段精确套到编辑器文本上：片段必须是原文连续子串，一字不改动
+        function applyFormatHighlights(editor, highlights) {
+            const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim() || '#BF2A32';
+            highlights.forEach(h => {
+                const target = String(h.text || '').trim();
+                if (!target) return;
+                const style = h.style || 'bold';
+                const walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT, {
+                    acceptNode(n) {
+                        let p = n.parentElement;
+                        while (p && p !== editor) {
+                            if (p.hasAttribute && p.hasAttribute('data-auto-format')) return NodeFilter.FILTER_REJECT;
+                            p = p.parentElement;
+                        }
+                        return (n.nodeValue && n.nodeValue.trim()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+                    }
+                });
+                let node;
+                while ((node = walker.nextNode())) {
+                    const idx = node.nodeValue.indexOf(target);
+                    if (idx < 0) continue;
+                    const before = node.nodeValue.slice(0, idx);
+                    const match = node.nodeValue.slice(idx, idx + target.length);
+                    const after = node.nodeValue.slice(idx + target.length);
+                    const frag = document.createDocumentFragment();
+                    if (before) frag.appendChild(document.createTextNode(before));
+                    const wrap = document.createElement('strong');
+                    wrap.setAttribute('data-auto-format', '1');
+                    if (style === 'red' || style === 'both') wrap.style.color = themeColor;
+                    wrap.textContent = match;
+                    frag.appendChild(wrap);
+                    if (after) frag.appendChild(document.createTextNode(after));
+                    node.parentNode.replaceChild(frag, node);
+                    break; // 每处重点只标第一次出现的位置
+                }
+            });
+        }
+
         async function performPolishFeedback() {
             const btn = document.getElementById('polishFeedbackBtn');
             if (!btn || btn.disabled) return;
@@ -1710,9 +1880,10 @@
                 });
                 const polished = Array.isArray(data.feedbackBlocks) ? data.feedbackBlocks : [];
                 if (polished.length) {
-                    applyFeedbackBlocks(polished);
-                    renderPreview();
-                    setFeedbackToolStatus('✅ 润色完成，编辑器内容已更新', '#22c55e');
+                    // 内容润色的固定顺序：① 先用 AI 改写内容 → ② 再对改写后的内容做格式润色
+                    applyFeedbackBlocks(polished);        // ① AI 改写后的新文案写回编辑器
+                    await formatPolishFeedback();        // ② 基于新文案让 AI 挑重点加粗/标红
+                    setFeedbackToolStatus('✅ 内容润色完成，已先改内容再做格式润色', '#22c55e');
                 } else {
                     setFeedbackToolStatus('❌ 润色结果为空，请重试', '#ef4444');
                 }
@@ -1855,13 +2026,11 @@
                 const items = Array.isArray(data.items) ? data.items : [];
                 if (items.length) {
                     assessmentData = items.map(it => ({
-                        status: it.status || '锁定中',
+                        status: it.status === '锁定中' ? '未开始' : (it.status || '未开始'),
                         weight: it.weight || '',
                         name: it.name || '',
-                        taskType: it.taskType || '',
                         ddl: it.ddl || '',
-                        score: it.score != null ? String(it.score) : '',
-                        fileCount: parseInt(it.fileCount, 10) || 0
+                        score: it.score != null ? String(it.score) : ''
                     }));
                     renderAssessmentTable();
                     renderPreview();
@@ -2003,6 +2172,10 @@
                 if (el) el.addEventListener('input', renderPreview);
             });
 
+            // 课时信息卡显示开关
+            const hoursChk = document.getElementById('showHoursChk');
+            if (hoursChk) hoursChk.addEventListener('change', renderPreview);
+
             // 出勤勾选：勾选则禁用文本框并清空，取消勾选则可编辑
             const attChk = document.getElementById('attendanceNormalChk');
             const attDetail = document.getElementById('attendanceDetailInp');
@@ -2029,30 +2202,61 @@
                         renderPreview();
                     });
                 });
-                const colorInput = document.getElementById('richColorInput');
-                if (colorInput) {
-                    colorInput.addEventListener('mousedown', e => e.preventDefault());
-                    colorInput.addEventListener('change', () => {
-                        editor.focus();
-                        document.execCommand('foreColor', false, colorInput.value);
+                // 工具栏操作前恢复选区，避免下拉框切换后丢失选中文字
+                let savedRange = null;
+                const saveSelection = () => {
+                    const sel = window.getSelection();
+                    if (sel && sel.rangeCount && editor.contains(sel.anchorNode)) {
+                        savedRange = sel.getRangeAt(0).cloneRange();
+                    }
+                };
+                const restoreSelection = () => {
+                    editor.focus();
+                    if (!savedRange) return;
+                    const sel = window.getSelection();
+                    sel.removeAllRanges();
+                    sel.addRange(savedRange);
+                };
+                // 关键：mousedown 时先保存当前选区，避免 blur 未触发导致 savedRange 过期；
+                // 这样选中一小块文字后点颜色/字号按钮才能命中正确的选区
+                const captureSelection = e => {
+                    e.preventDefault();
+                    saveSelection();
+                };
+                editor.addEventListener('blur', saveSelection);
+                editor.addEventListener('mouseup', saveSelection);
+                editor.addEventListener('keyup', saveSelection);
+
+                // 颜色只保留黑色与当前主题色
+                [['richColorBlack', '#000000'], ['richColorTheme', null]].forEach(([id, fixedColor]) => {
+                    const btn = document.getElementById(id);
+                    if (!btn) return;
+                    btn.addEventListener('mousedown', captureSelection);
+                    btn.addEventListener('click', () => {
+                        restoreSelection();
+                        const themeColor = getComputedStyle(document.documentElement).getPropertyValue('--primary-color').trim() || '#BF2A32';
+                        document.execCommand('foreColor', false, fixedColor || themeColor);
+                        saveSelection();
                         renderPreview();
                     });
-                }
-                const colorClear = document.getElementById('richColorClear');
-                if (colorClear) {
-                    colorClear.addEventListener('mousedown', e => e.preventDefault());
-                    colorClear.addEventListener('click', () => {
-                        editor.focus();
-                        document.execCommand('foreColor', false, '#000000');
-                        renderPreview();
-                    });
-                }
-                const formatSel = document.getElementById('richFormatSel');
-                if (formatSel) {
-                    formatSel.addEventListener('change', () => {
-                        editor.focus();
-                        document.execCommand('formatBlock', false, formatSel.value);
-                        formatSel.value = 'p';
+                });
+
+                // 字号：execCommand 只支持 1-7 档，先套最大档再把新生成的 font 节点改成精确 px
+                const sizeSel = document.getElementById('richFontSizeSel');
+                if (sizeSel) {
+                    sizeSel.addEventListener('change', () => {
+                        const px = sizeSel.value;
+                        if (!px) return;
+                        restoreSelection();
+                        const beforeSizes = new Map([...editor.querySelectorAll('font')].map(f => [f, f.getAttribute('size')]));
+                        document.execCommand('fontSize', false, '7');
+                        [...editor.querySelectorAll('font')].forEach(font => {
+                            if (font.getAttribute('size') !== '7') return;
+                            if (beforeSizes.get(font) === '7') return;
+                            font.style.fontSize = px + 'px';
+                            font.removeAttribute('size');
+                        });
+                        sizeSel.value = '';
                         renderPreview();
                     });
                 }
@@ -2060,7 +2264,7 @@
 
             // 考核项表格：增删改
             document.getElementById('addAssessmentBtn').addEventListener('click', ()=>{
-                assessmentData.push({ status:'进行中', weight:'', name:'', ddl:'', score:'', fileCount:0 });
+                assessmentData.push({ status:'进行中', weight:'', name:'', ddl:'', score:'' });
                 renderAssessmentTable(); renderPreview();
             });
             document.getElementById('clearAssessmentBtn').addEventListener('click', ()=>{
@@ -2077,7 +2281,7 @@
                     const idx = parseInt(inp.dataset.idx, 10);
                     if (!assessmentData[idx]) return;
                     const field = inp.dataset.field;
-                    assessmentData[idx][field] = (field === 'fileCount') ? (parseInt(inp.value,10)||0) : inp.value;
+                    assessmentData[idx][field] = inp.value;
                     if (field === 'weight' || field === 'score') {
                         const label = document.getElementById('earnedTotalLabel');
                         if (label) label.textContent = `· 当前已获得总分 ${computeEarnedTotal()}`;
@@ -2093,6 +2297,7 @@
                 }
             });
 
+            document.getElementById('formatFeedbackBtn').addEventListener('click', formatPolishFeedback);
             document.getElementById('polishFeedbackBtn').addEventListener('click', performPolishFeedback);
             document.getElementById('generateFeedbackBtn').addEventListener('click', performGenerateFeedback);
             document.getElementById('refreshPreviewBtn').addEventListener('click', renderPreview);
